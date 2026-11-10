@@ -5,9 +5,7 @@
   "minVersion": "0.8",
   "refmap": "mekccupgrades.refmap.json",
   "mixins": [
-    "accessor.AbstractContainerScreenAccessor",
     "accessor.ItemAccessor",
-    "accessor.GuiElementAccessor",
     "ItemBlockFactoryMixin",
     "ItemConfigurationCardMixin",
     "MekanismTileContainerMixin",
@@ -17,6 +15,8 @@
     "TileEntityMekanismMixin"
   ],
   "client": [
+    "accessor.AbstractContainerScreenAccessor",
+    "accessor.GuiElementAccessor",
     "client.GuiUpgradeWindowMixin"
   ],
   "server": []

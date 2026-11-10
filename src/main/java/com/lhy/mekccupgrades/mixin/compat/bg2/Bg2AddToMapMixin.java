@@ -1,6 +1,8 @@
 package com.lhy.mekccupgrades.mixin.compat.bg2;
 
+import com.direwolf20.buildinggadgets2.common.events.ServerBuildList;
 import com.direwolf20.buildinggadgets2.common.events.ServerTickHandler;
+import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
 import com.lhy.mekccupgrades.ConfigCardUpgradeHelper;
 import com.lhy.mekccupgrades.compat.BuildingGadgets2Compat;
 import com.lhy.mekccupgrades.compat.bg2.Bg2PendingPlacement;
@@ -29,8 +31,8 @@ abstract class Bg2AddToMapMixin {
                 + "Lnet/minecraft/world/item/ItemStack;Lcom/direwolf20/buildinggadgets2/common/events/ServerBuildList$BuildType;ZLnet/minecraft/core/BlockPos;)V";
 
     @Inject(method = "addToMap" + SIG, at = @At("TAIL"))
-    private static void mekcc$rememberPendingCardPaste(UUID ignoredBuildUuid, Object statePos, Level level, byte rb,
-          Player player, boolean needItems, boolean returnItems, ItemStack gadgetStack, Object buildTypeEnum,
+    private static void mekcc$rememberPendingCardPaste(UUID ignoredBuildUuid, StatePos statePos, Level level, byte rb,
+          Player player, boolean needItems, boolean returnItems, ItemStack gadgetStack, ServerBuildList.BuildType buildType,
           boolean dropContents, BlockPos anchor, CallbackInfo ci) {
         if (!BuildingGadgets2Compat.isLoaded() || statePos == null || level.isClientSide() || gadgetStack == null) {
             return;
@@ -52,13 +54,12 @@ abstract class Bg2AddToMapMixin {
         if (!(ConfigCardUpgradeHelper.isClearMode(off) || ConfigCardUpgradeHelper.hasCardData(off))) {
             return;
         }
-        String mode = buildTypeEnum instanceof Enum<?> be ? be.name() : "";
-        if (!"BUILD".equals(mode) && !"EXCHANGE".equals(mode)) {
+        if (buildType != ServerBuildList.BuildType.BUILD && buildType != ServerBuildList.BuildType.EXCHANGE) {
             return;
         }
         try {
             BlockPos world = Bg2PendingPlacement.resolveQueuedWorld(statePos, anchor);
-            Bg2PendingPlacement.register(serverLevel, world, serverPlayer.getUUID(), "EXCHANGE".equals(mode));
+            Bg2PendingPlacement.register(serverLevel, world, serverPlayer.getUUID(), buildType == ServerBuildList.BuildType.EXCHANGE);
         } catch (ReflectiveOperationException ignored) {
         }
     }

@@ -34,7 +34,9 @@ public abstract class ItemConfigurationCardMixin {
      * factory tiers or our relaxed compatibility. Intercept server-side paste (non-sneak) so it uses the same path as
      * {@link ConfigCardUpgradeHelper#pasteCardToTarget} (left-click / packet flow).
      */
-    @Inject(method = "useOn", at = @At("HEAD"), cancellable = true)
+    // This overrides vanilla Item.useOn, so the selector must map to Forge's runtime name (m_6225_).
+    @Inject(method = "useOn(Lnet/minecraft/world/item/context/UseOnContext;)Lnet/minecraft/world/InteractionResult;",
+          at = @At("HEAD"), cancellable = true, remap = true)
     private void mekConfigCardUpgrades$delegatePaste(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
         Player player = context.getPlayer();
         if (player == null || player.isShiftKeyDown()) {

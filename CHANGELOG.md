@@ -9,3 +9,4 @@
 5. 修复：清除与降配正确处理已有输出，取料或升级异常时退还未使用材料。 / Fixed: Clearing and downgrading preserve existing output and return unused materials when extraction or upgrade processing fails.
 6. 修复：配置卡与袋子按钮统一校验操作权限和范围，批量操作限制为4096格选区及256台机器。 / Fixed: Card and bag actions enforce access and range checks, with batch operations limited to 4096 selected blocks and 256 machines.
 7. 修复：过期界面操作不再作用于新菜单，联机双方须使用匹配的模组协议。 / Fixed: Stale menu actions no longer affect newly opened menus, and multiplayer now requires matching mod protocols.
+8. 修复：配置卡和BG2兼容注入的加载问题，并隔离专用服务器不应加载的客户端界面代码。 / Fixed: Corrected configuration-card and BG2 compatibility hooks and isolated client GUI code from dedicated servers.

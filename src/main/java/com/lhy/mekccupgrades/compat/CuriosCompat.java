@@ -48,7 +48,9 @@ public final class CuriosCompat {
         }
         return CuriosApi.getCuriosHelper().getCuriosHandler(player).resolve()
               .flatMap(handler -> handler.getStacksHandler(location.curiosIdentifier()))
+              .filter(stacksHandler -> location.slotIndex() >= 0 && location.slotIndex() < stacksHandler.getStacks().getSlots())
               .map(stacksHandler -> stacksHandler.getStacks().getStackInSlot(location.slotIndex()))
+              .filter(CardSlotBagItem::isBag)
               .orElse(ItemStack.EMPTY);
     }
 

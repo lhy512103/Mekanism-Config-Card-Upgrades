@@ -2,6 +2,7 @@ package com.lhy.mekccupgrades.mixin;
 
 import com.lhy.mekccupgrades.integration.mekanism.BagWindowContainerAccess;
 import com.lhy.mekccupgrades.integration.mekanism.BagWindowInventorySlot;
+import com.lhy.mekccupgrades.item.BagInventorySession;
 import com.lhy.mekccupgrades.item.BagLocation;
 import com.lhy.mekccupgrades.item.CardSlotBagItem;
 import java.util.ArrayList;
@@ -13,8 +14,6 @@ import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.ItemStackHandler;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -33,8 +32,6 @@ public abstract class MekanismTileContainerMixin extends MekanismContainer imple
     private final List<VirtualInventoryContainerSlot> mekccupgrades$bagSlots = new ArrayList<>();
     @Unique
     private final List<BagWindowInventorySlot> mekccupgrades$backingBagSlots = new ArrayList<>();
-    @Unique
-    private BagLocation mekccupgrades$bagLocation;
 
     protected MekanismTileContainerMixin(ContainerTypeRegistryObject<?> type, int id, Inventory inv) {
         super(type, id, inv);
@@ -44,33 +41,22 @@ public abstract class MekanismTileContainerMixin extends MekanismContainer imple
     private void mekccupgrades$addBagSlots(CallbackInfo ci) {
         mekccupgrades$bagSlots.clear();
         mekccupgrades$backingBagSlots.clear();
-        mekccupgrades$bagLocation = null;
         if (!tile.supportsUpgrades()) {
             return;
         }
         BagLocation bagLocation = CardSlotBagItem.findFirstBagLocation(inv.player);
-        if (bagLocation == null) {
-            return;
-        }
-        ItemStack bagStack = CardSlotBagItem.getBagStack(inv.player, bagLocation);
-        if (bagStack.isEmpty()) {
-            return;
-        }
-        mekccupgrades$bagLocation = bagLocation;
-        ItemStackHandler handler = CardSlotBagItem.readHandler(bagStack);
-        var listener = (mekanism.api.IContentsListener) () -> mekccupgrades$saveBagWindow(inv.player);
+        // Keep slot indices identical on both sides even if inventory/Curios sync is delayed.
+        // Without a bag the server session is permanently disabled, not rebound to a later bag.
+        BagInventorySession inventory = new BagInventorySession(inv.player, bagLocation);
         for (int i = 0; i < CardSlotBagItem.BAG_SIZE; i++) {
-            BagWindowInventorySlot backingSlot = new BagWindowInventorySlot(handler.getStackInSlot(i), listener);
+            BagWindowInventorySlot backingSlot = new BagWindowInventorySlot(inventory, i);
             mekccupgrades$backingBagSlots.add(backingSlot);
             VirtualInventoryContainerSlot containerSlot = backingSlot.createContainerSlot();
-            mekccupgrades$bagSlots.add(containerSlot);
+            if (bagLocation != null) {
+                mekccupgrades$bagSlots.add(containerSlot);
+            }
             addSlot(containerSlot);
         }
-    }
-
-    @Inject(method = "removed", at = @At("TAIL"))
-    private void mekccupgrades$saveBagOnClose(Player player, CallbackInfo ci) {
-        mekccupgrades$saveBagWindow(player);
     }
 
     @Override
@@ -85,13 +71,7 @@ public abstract class MekanismTileContainerMixin extends MekanismContainer imple
 
     @Override
     public void mekccupgrades$saveBagWindow(Player player) {
-        if (player.level().isClientSide() || mekccupgrades$bagLocation == null || mekccupgrades$backingBagSlots.isEmpty()) {
-            return;
-        }
-        ItemStackHandler handler = new ItemStackHandler(CardSlotBagItem.BAG_SIZE);
-        for (int i = 0; i < mekccupgrades$backingBagSlots.size(); i++) {
-            handler.setStackInSlot(i, mekccupgrades$backingBagSlots.get(i).getStack().copy());
-        }
-        CardSlotBagItem.writeHandler(player, mekccupgrades$bagLocation, handler);
+        // Compatibility hook only. Every slot mutation is already persisted to its owning bag.
+        // Never reconstruct a whole bag from presentation slots, including on menu close.
     }
 }

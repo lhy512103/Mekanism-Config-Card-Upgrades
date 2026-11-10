@@ -32,7 +32,7 @@ import java.util.function.Predicate;
 import org.jetbrains.annotations.Nullable;
 
 public class CardSlotBagItem extends Item {
-    private static final String BAG_ITEMS_KEY = "CardSlotBagItems";
+    static final String BAG_ITEMS_KEY = "CardSlotBagItems";
     private static final String AE_NATIVE_BINDING_KEY = "accessPoint";
     private static final String AE_NATIVE_DIMENSION_KEY = "dim";
     private static final String AE_NATIVE_POS_KEY = "pos";
@@ -127,18 +127,13 @@ public class CardSlotBagItem extends Item {
                 continue;
             }
             ItemStackHandler handler = readHandler(bag);
-            boolean changed = false;
             for (int slot = 0; slot < handler.getSlots() && remaining > 0; slot++) {
                 ItemStack inSlot = handler.getStackInSlot(slot);
                 if (!inSlot.isEmpty() && matcher.test(inSlot)) {
                     int toExtract = Math.min(remaining, inSlot.getCount());
                     handler.extractItem(slot, toExtract, false);
                     remaining -= toExtract;
-                    changed = true;
                 }
-            }
-            if (changed) {
-                writeHandler(player, location, handler);
             }
             if (remaining <= 0) {
                 inventory.setChanged();
@@ -190,16 +185,8 @@ public class CardSlotBagItem extends Item {
                 continue;
             }
             ItemStackHandler handler = readHandler(bag);
-            boolean changed = false;
             for (int slot = 0; slot < handler.getSlots() && !remaining.isEmpty(); slot++) {
-                ItemStack before = remaining;
                 remaining = handler.insertItem(slot, remaining, false);
-                if (remaining.getCount() != before.getCount()) {
-                    changed = true;
-                }
-            }
-            if (changed) {
-                writeHandler(player, location, handler);
             }
             if (remaining.isEmpty()) {
                 inventory.setChanged();
@@ -210,18 +197,15 @@ public class CardSlotBagItem extends Item {
         return remaining;
     }
 
-    public static ItemStackHandler readHandler(ItemStack bagStack) {
-        ItemStackHandler handler = new ItemStackHandler(BAG_SIZE);
-        CompoundTag tag = bagStack.getTag();
-        if (tag != null && tag.contains(BAG_ITEMS_KEY)) {
-            handler.deserializeNBT(tag.getCompound(BAG_ITEMS_KEY));
-        }
-        return handler;
+    /** Returns the bag's live inventory, never a detached snapshot. */
+    public static BagInventory readHandler(ItemStack bagStack) {
+        return (BagInventory) bagStack.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER)
+              .orElseThrow(() -> new IllegalArgumentException("Missing card slot bag inventory"));
     }
 
-    public static void writeHandler(ItemStack bagStack, ItemStackHandler handler) {
-        CompoundTag tag = bagStack.getOrCreateTag();
-        tag.put(BAG_ITEMS_KEY, handler.serializeNBT());
+    @Override
+    public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
+        return BagInventory.provider(stack);
     }
 
     @Override
@@ -266,25 +250,6 @@ public class CardSlotBagItem extends Item {
                   ? player.getInventory().offhand.get(location.slotIndex()) : ItemStack.EMPTY;
             case CURIOS -> CuriosCompat.getBagStack(player, location);
         };
-    }
-
-    public static void writeHandler(Player player, BagLocation location, ItemStackHandler handler) {
-        ItemStack bagStack = getBagStack(player, location).copy();
-        if (bagStack.isEmpty()) {
-            return;
-        }
-        writeHandler(bagStack, handler);
-        switch (location.storageType()) {
-            case INVENTORY -> {
-                player.getInventory().items.set(location.slotIndex(), bagStack);
-                player.getInventory().setChanged();
-            }
-            case OFFHAND -> {
-                player.getInventory().offhand.set(location.slotIndex(), bagStack);
-                player.getInventory().setChanged();
-            }
-            case CURIOS -> CuriosCompat.setBagStack(player, location, bagStack);
-        }
     }
 
     public static void openMenu(ServerPlayer player, BagLocation location) {

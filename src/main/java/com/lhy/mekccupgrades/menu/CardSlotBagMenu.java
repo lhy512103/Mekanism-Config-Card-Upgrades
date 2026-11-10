@@ -2,6 +2,7 @@ package com.lhy.mekccupgrades.menu;
 
 import com.lhy.mekccupgrades.item.CardSlotBagItem;
 import com.lhy.mekccupgrades.item.BagLocation;
+import com.lhy.mekccupgrades.item.BagInventorySession;
 import com.lhy.mekccupgrades.registration.ModMenuTypes;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -10,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 
 public class CardSlotBagMenu extends AbstractContainerMenu {
@@ -18,8 +18,7 @@ public class CardSlotBagMenu extends AbstractContainerMenu {
     private static final int BAG_COLS = 9;
     private static final int BAG_SLOT_COUNT = BAG_ROWS * BAG_COLS;
     private final Inventory playerInventory;
-    private final BagLocation bagLocation;
-    private final ItemStackHandler bagHandler;
+    private final BagInventorySession bagHandler;
 
     public CardSlotBagMenu(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
         this(id, playerInventory, BagLocation.read(buffer));
@@ -28,9 +27,7 @@ public class CardSlotBagMenu extends AbstractContainerMenu {
     public CardSlotBagMenu(int id, Inventory playerInventory, BagLocation bagLocation) {
         super(ModMenuTypes.CARD_SLOT_BAG_MENU.get(), id);
         this.playerInventory = playerInventory;
-        this.bagLocation = bagLocation;
-        ItemStack bagStack = CardSlotBagItem.getBagStack(playerInventory.player, bagLocation);
-        this.bagHandler = bagStack.isEmpty() ? new ItemStackHandler(CardSlotBagItem.BAG_SIZE) : CardSlotBagItem.readHandler(bagStack);
+        this.bagHandler = new BagInventorySession(playerInventory.player, bagLocation);
 
         addBagSlots();
         addPlayerSlots();
@@ -43,7 +40,18 @@ public class CardSlotBagMenu extends AbstractContainerMenu {
                 addSlot(new SlotItemHandler(bagHandler, slot, 8 + col * 18, 18 + row * 18) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
-                        return CardSlotBagItem.isSupportedBagItem(stack);
+                        return bagHandler.isItemValid(slot, stack);
+                    }
+
+                    @Override
+                    public void setChanged() {
+                        bagHandler.setChanged();
+                    }
+
+                    @Override
+                    public int getMaxStackSize(ItemStack stack) {
+                        // Forge's default temporarily clears/restores the slot to simulate capacity.
+                        return Math.min(bagHandler.getSlotLimit(slot), stack.getMaxStackSize());
                     }
                 });
             }
@@ -63,11 +71,14 @@ public class CardSlotBagMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        return bagHandler.isValid();
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (!bagHandler.isValid() || index < 0 || index >= slots.size()) {
+            return ItemStack.EMPTY;
+        }
         ItemStack itemstack = ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (slot.hasItem()) {
@@ -89,14 +100,6 @@ public class CardSlotBagMenu extends AbstractContainerMenu {
             }
         }
         return itemstack;
-    }
-
-    @Override
-    public void removed(Player player) {
-        super.removed(player);
-        if (!player.level().isClientSide()) {
-            CardSlotBagItem.writeHandler(player, bagLocation, bagHandler);
-        }
     }
 
     public static class Provider implements net.minecraft.world.MenuProvider {

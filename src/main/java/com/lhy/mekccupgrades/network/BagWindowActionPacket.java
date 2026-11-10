@@ -46,7 +46,7 @@ public record BagWindowActionPacket(ActionType actionType) {
             }
             TileComponentUpgrade component = tileContainer.getTileEntity().getComponent();
             List<BagWindowInventorySlot> bagSlots = access.mekccupgrades$getBagBackingSlots();
-            if (bagSlots.isEmpty()) {
+            if (!menu.stillValid(player) || bagSlots.isEmpty() || !bagSlots.get(0).isAvailable()) {
                 return;
             }
             switch (packet.actionType) {

@@ -13,3 +13,4 @@
 9. 修复：IPN界面兼容不再改写用户配置文件，避免覆盖已有设置。 / Fixed: IPN screen compatibility no longer rewrites configuration files or overwrites existing settings.
 10. 修复：机器界面一键装卸按实际变更结算，避免异常时升级卡重复或丢失。 / Fixed: One-click machine upgrade transfers settle actual changes to prevent duplicated or lost upgrade items on failure.
 11. 优化：AE2取料和合成请求兼容性，并为兼容失败提供明确日志。 / Improved: AE2 material extraction and crafting-request compatibility, with clear diagnostics when integration fails.
+12. 修复：BG2联动保存建造时的配置卡，避免换手、重复建造或切换世界后误用配置，并限制每刻处理量。 / Fixed: BG2 integration captures the card at build time, prevents incorrect pastes after item switches, overlapping builds or world changes, and limits work per tick.

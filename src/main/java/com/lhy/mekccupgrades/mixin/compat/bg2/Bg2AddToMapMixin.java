@@ -6,7 +6,6 @@ import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
 import com.lhy.mekccupgrades.ConfigCardUpgradeHelper;
 import com.lhy.mekccupgrades.compat.BuildingGadgets2Compat;
 import com.lhy.mekccupgrades.compat.bg2.Bg2PendingPlacement;
-import java.lang.ReflectiveOperationException;
 import java.util.UUID;
 import mekanism.common.item.ItemConfigurationCard;
 import net.minecraft.core.BlockPos;
@@ -20,47 +19,34 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * When BG queues a construction preview tile, stash the Mek configuration-card linkage for that world coordinate.
- */
+/** Captures the card at registration, not after the player may have switched their held items. */
 @Mixin(value = ServerTickHandler.class, remap = false)
 abstract class Bg2AddToMapMixin {
-
     private static final String SIG =
           "(Ljava/util/UUID;Lcom/direwolf20/buildinggadgets2/util/datatypes/StatePos;Lnet/minecraft/world/level/Level;BLnet/minecraft/world/entity/player/Player;ZZ"
                 + "Lnet/minecraft/world/item/ItemStack;Lcom/direwolf20/buildinggadgets2/common/events/ServerBuildList$BuildType;ZLnet/minecraft/core/BlockPos;)V";
 
     @Inject(method = "addToMap" + SIG, at = @At("TAIL"))
-    private static void mekcc$rememberPendingCardPaste(UUID ignoredBuildUuid, StatePos statePos, Level level, byte rb,
+    private static void mekcc$rememberPendingCardPaste(UUID buildUuid, StatePos statePos, Level level, byte rb,
           Player player, boolean needItems, boolean returnItems, ItemStack gadgetStack, ServerBuildList.BuildType buildType,
           boolean dropContents, BlockPos anchor, CallbackInfo ci) {
-        if (!BuildingGadgets2Compat.isLoaded() || statePos == null || level.isClientSide() || gadgetStack == null) {
-            return;
-        }
-        if (!(level instanceof ServerLevel serverLevel)) {
-            return;
-        }
-        if (!(player instanceof ServerPlayer serverPlayer)) {
-            return;
-        }
-        ItemStack heldMain = serverPlayer.getMainHandItem();
-        if (!BuildingGadgets2Compat.isPlacementGadgetStack(heldMain) || !ItemStack.isSameItem(heldMain, gadgetStack)) {
-            return;
-        }
-        ItemStack off = serverPlayer.getOffhandItem();
-        if (!(off.getItem() instanceof ItemConfigurationCard)) {
-            return;
-        }
-        if (!(ConfigCardUpgradeHelper.isClearMode(off) || ConfigCardUpgradeHelper.hasCardData(off))) {
+        if (!BuildingGadgets2Compat.isLoaded() || statePos == null || !BuildingGadgets2Compat.isPlacementGadgetStack(gadgetStack)
+              || !(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)
+              || serverPlayer.level() != serverLevel) {
             return;
         }
         if (buildType != ServerBuildList.BuildType.BUILD && buildType != ServerBuildList.BuildType.EXCHANGE) {
             return;
         }
+        ItemStack off = serverPlayer.getOffhandItem();
+        ItemStack card = off.getItem() instanceof ItemConfigurationCard
+              && (ConfigCardUpgradeHelper.isClearMode(off) || ConfigCardUpgradeHelper.hasCardData(off)) ? off : ItemStack.EMPTY;
         try {
             BlockPos world = Bg2PendingPlacement.resolveQueuedWorld(statePos, anchor);
-            Bg2PendingPlacement.register(serverLevel, world, serverPlayer.getUUID(), buildType == ServerBuildList.BuildType.EXCHANGE);
-        } catch (ReflectiveOperationException ignored) {
+            // Even unconfigured placement must invalidate a conflicting previously registered operation.
+            Bg2PendingPlacement.register(serverLevel, world, buildUuid, serverPlayer.getUUID(), card, Bg2PendingPlacement.resolveState(statePos));
+        } catch (ReflectiveOperationException | IllegalArgumentException ignored) {
+            // A different BG2 internal layout is unsupported; do not guess a position or target state.
         }
     }
 }

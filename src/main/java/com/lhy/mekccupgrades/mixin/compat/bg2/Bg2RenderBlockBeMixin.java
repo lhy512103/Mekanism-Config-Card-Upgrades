@@ -10,22 +10,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * After BG2 materialises the destination block entity, enqueue a deferred Mek paste (off-hand configuration card).
- */
+/** Official BG2 1.20.1 setRealBlock TAIL follows both state replacement and block-entity NBT restoration. */
 @Mixin(value = RenderBlockBE.class, remap = false)
 abstract class Bg2RenderBlockBeMixin {
-
     @Inject(method = "setRealBlock", at = @At("TAIL"))
     private void mekcc$configCardAfterGadgetPlace(BlockState realBlock, CallbackInfo ci) {
-        BlockEntity self = (BlockEntity) (Object) this;
-        if (self == null || self.getLevel() == null || self.getLevel().isClientSide()) {
-            return;
+        BlockEntity preview = (BlockEntity) (Object) this;
+        if (preview.getLevel() instanceof ServerLevel level) {
+            // Pass the old preview, so the scheduler can distinguish it from the completed target.
+            Bg2PasteScheduler.enqueueAfterGadgetPlace(level, preview, realBlock);
         }
-        if (!(self.getLevel() instanceof ServerLevel serverLevel)) {
-            return;
-        }
-        BlockEntity refreshed = serverLevel.getBlockEntity(self.getBlockPos());
-        Bg2PasteScheduler.enqueueAfterGadgetPlace(serverLevel, refreshed != null ? refreshed : self, realBlock);
     }
 }

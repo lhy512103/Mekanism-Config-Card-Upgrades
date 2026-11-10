@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 
 public final class MekConfigCardUpgradesEvents {
     private MekConfigCardUpgradesEvents() {
@@ -27,6 +28,11 @@ public final class MekConfigCardUpgradesEvents {
         MinecraftForge.EVENT_BUS.addListener(MekConfigCardUpgradesEvents::onRightClickBlock);
         MinecraftForge.EVENT_BUS.addListener(MekConfigCardUpgradesEvents::onRightClickItem);
         MinecraftForge.EVENT_BUS.addListener(MekConfigCardUpgradesEvents::onServerTickEnd);
+        MinecraftForge.EVENT_BUS.addListener(MekConfigCardUpgradesEvents::onServerStopped);
+    }
+
+    private static void onServerStopped(ServerStoppedEvent event) {
+        Bg2PasteScheduler.clear(event.getServer());
     }
 
     private static void onServerTickEnd(TickEvent.ServerTickEvent event) {

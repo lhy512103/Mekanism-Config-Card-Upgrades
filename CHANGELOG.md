@@ -11,3 +11,4 @@
 7. 修复：过期界面操作不再作用于新菜单，联机双方须使用匹配的模组协议。 / Fixed: Stale menu actions no longer affect newly opened menus, and multiplayer now requires matching mod protocols.
 8. 修复：配置卡和BG2兼容注入的加载问题，并隔离专用服务器不应加载的客户端界面代码。 / Fixed: Corrected configuration-card and BG2 compatibility hooks and isolated client GUI code from dedicated servers.
 9. 修复：IPN界面兼容不再改写用户配置文件，避免覆盖已有设置。 / Fixed: IPN screen compatibility no longer rewrites configuration files or overwrites existing settings.
+10. 修复：机器界面一键装卸按实际变更结算，避免异常时升级卡重复或丢失。 / Fixed: One-click machine upgrade transfers settle actual changes to prevent duplicated or lost upgrade items on failure.

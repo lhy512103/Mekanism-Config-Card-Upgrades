@@ -20,7 +20,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
@@ -31,11 +31,13 @@ jobs:
         run: |
           python3 -c 'import sys; sys.path.insert(0,".github/scripts"); from release import version; import os; version(os.environ["TAG"])'
           test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6.2.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-provider: basic
       - run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
       - name: Build release JAR
         run: bash ./gradlew build --console=plain

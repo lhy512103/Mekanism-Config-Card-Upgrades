@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 15
     steps:
       # Use trusted default-branch automation, not arbitrary code attached to an old release.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           ref: main
           persist-credentials: false
@@ -44,7 +44,7 @@ jobs:
         run: python3 .github/scripts/release.py curseforge --tag "$TAG"
       - name: Preserve publication recovery receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: curseforge-recovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/publication/curseforge-publication*.json

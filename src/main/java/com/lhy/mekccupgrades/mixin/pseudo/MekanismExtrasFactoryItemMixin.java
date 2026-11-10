@@ -8,7 +8,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "com.jerry.mekanism_extras.common.item.block.machine.ItemBlockAdvancedFactory", remap = false)
+@Mixin(targets = {
+      "com.jerry.mekanism_extras.common.item.block.machine.ItemBlockExtraFactory",
+      "com.jerry.mekanism_extras.common.item.block.machine.ItemBlockAdvancedFactory"
+}, remap = false)
 public abstract class MekanismExtrasFactoryItemMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void mekConfigCardUpgrades$expandFactoryStackSize(CallbackInfo ci) {

@@ -19,6 +19,7 @@
 13. Fixed: Factory upgrades extract materials before applying changes, refund unapplied steps and clearly report partial completion.
 14. Optimized: Standard factories use native installers, and machine conversions without a safe upgrade-data export are rejected.
 15. Optimized: Updated Minecraft 1.20.1 compatibility for Forge 47.4.29 and Curios 5.14.1, while selecting JEI 15.20.0.135 to avoid the known dedicated-server recipe display regression.
+16. Fixed: Restored clean factory item stacking compatibility with Mekanism Extras 1.5.0 while retaining the older factory item target.
 
 ### 中文
 
@@ -37,3 +38,4 @@
 13. 修复：工厂升级先实际扣取材料，未执行的步骤退还材料，部分完成时明确提示。
 14. 优化：标准工厂复用原生安装器，并拒绝无法安全导出升级数据的机器迁移。
 15. 优化：更新 Minecraft 1.20.1 下 Forge 47.4.29 与 Curios 5.14.1 的兼容基线，JEI 选用 15.20.0.135 以避开已知独服配方显示回归。
+16. 修复：恢复 Mekanism Extras 1.5.0 干净工厂物品的堆叠兼容，并保留旧版工厂物品适配。

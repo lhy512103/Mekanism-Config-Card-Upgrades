@@ -35,13 +35,14 @@ public class AttachedBagPanel extends GuiElement {
     public AttachedBagPanel(IGuiWrapper gui, IGUIWindow parentWindow, int x, int y, List<VirtualInventoryContainerSlot> slots) {
         super(gui, x, y, PANEL_WIDTH, PANEL_HEIGHT);
         this.slots = slots;
+        int containerId = gui instanceof mekanism.client.gui.GuiMekanism<?> screen ? screen.getMenu().containerId : -1;
         int secondLeft = PANEL_WIDTH - BAG_BUTTON_RIGHT_MARGIN - BAG_ACTION_BUTTON_SIZE;
         int firstLeft = secondLeft - BAG_ACTION_BUTTON_SIZE - BAG_BUTTON_GAP;
         addChild(new UpgradeIconButton(gui, relativeX + firstLeft, relativeY + 4, BAG_ACTION_BUTTON_SIZE, BAG_ACTION_BUTTON_SIZE, false,
-              () -> ModNetwork.CHANNEL.sendToServer(new BagWindowActionPacket(BagWindowActionPacket.ActionType.INSERT_SUPPORTED)),
+              () -> ModNetwork.CHANNEL.sendToServer(new BagWindowActionPacket(BagWindowActionPacket.ActionType.INSERT_SUPPORTED, containerId)),
               getOnHover(() -> Component.translatable("tooltip.mekccupgrades.card_slot_bag.insert_supported"))));
         addChild(new UpgradeIconButton(gui, relativeX + secondLeft, relativeY + 4, BAG_ACTION_BUTTON_SIZE, BAG_ACTION_BUTTON_SIZE, true,
-              () -> ModNetwork.CHANNEL.sendToServer(new BagWindowActionPacket(BagWindowActionPacket.ActionType.EXTRACT_ALL)),
+              () -> ModNetwork.CHANNEL.sendToServer(new BagWindowActionPacket(BagWindowActionPacket.ActionType.EXTRACT_ALL, containerId)),
               getOnHover(() -> Component.translatable("tooltip.mekccupgrades.card_slot_bag.extract_all"))));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {

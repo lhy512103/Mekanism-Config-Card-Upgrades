@@ -2,6 +2,8 @@ package com.lhy.mekccupgrades;
 
 import com.lhy.mekccupgrades.compat.ae2.Ae2MaterialBridge;
 import com.lhy.mekccupgrades.item.CardSlotBagItem;
+import com.lhy.mekccupgrades.security.OperationGuard;
+import com.lhy.mekccupgrades.security.OperationLimits;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -397,7 +399,7 @@ public final class ConfigCardUpgradeHelper {
 
     @Nullable
     public static Component pasteCardToTarget(Player player, BlockEntity tile, Direction side, ItemStack stack, boolean sendSuccessMessage) {
-        if (!ISecurityUtils.INSTANCE.canAccessOrDisplayError(player, tile)) {
+        if (!OperationGuard.canUseTarget(player, tile, false)) {
             return Component.translatable("message.mekccupgrades.paste.no_access");
         }
         if (isClearMode(stack)) {
@@ -501,6 +503,14 @@ public final class ConfigCardUpgradeHelper {
     public static void batchPasteFromCard(ServerPlayer player, InteractionHand hand, BlockPos firstPos, BlockPos secondPos, Direction side) {
         Level level = player.level();
         ItemStack stack = player.getItemInHand(hand);
+        if (!(stack.getItem() instanceof ItemConfigurationCard) || !OperationGuard.acceptRequest(player, true)) {
+            return;
+        }
+        if (!OperationLimits.validBox(firstPos.getX(), firstPos.getY(), firstPos.getZ(), secondPos.getX(), secondPos.getY(), secondPos.getZ())
+              || !OperationGuard.canUsePosition(player, firstPos, false) || !OperationGuard.canUsePosition(player, secondPos, false)) {
+            player.sendSystemMessage(Component.translatable("message.mekccupgrades.batch.invalid_area"));
+            return;
+        }
         boolean clearMode = isClearMode(stack);
         boolean factoryMode = isFactoryMode(stack);
         if (!clearMode && !hasCardData(stack)) {
@@ -522,6 +532,9 @@ public final class ConfigCardUpgradeHelper {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
                     cursor.set(x, y, z);
+                    if (!OperationGuard.canUsePosition(player, cursor, false)) {
+                        continue;
+                    }
                     BlockEntity target = level.getBlockEntity(cursor);
                     if (target == null) {
                         continue;
@@ -545,6 +558,10 @@ public final class ConfigCardUpgradeHelper {
                         }
                     }
                     targets.add(target);
+                    if (targets.size() > OperationLimits.MAX_TARGETS) {
+                        player.sendSystemMessage(Component.translatable("message.mekccupgrades.batch.too_many_targets", OperationLimits.MAX_TARGETS));
+                        return;
+                    }
                 }
             }
         }
@@ -553,6 +570,14 @@ public final class ConfigCardUpgradeHelper {
 
     public static void batchPasteFromPositions(ServerPlayer player, InteractionHand hand, BlockPos origin, Collection<BlockPos> positions, Direction side) {
         ItemStack stack = player.getItemInHand(hand);
+        if (!(stack.getItem() instanceof ItemConfigurationCard) || !OperationGuard.acceptRequest(player, true)
+              || !OperationGuard.canUsePosition(player, origin, true)) {
+            return;
+        }
+        if (positions.size() > OperationLimits.MAX_TARGETS) {
+            player.sendSystemMessage(Component.translatable("message.mekccupgrades.batch.too_many_targets", OperationLimits.MAX_TARGETS));
+            return;
+        }
         boolean clearMode = isClearMode(stack);
         boolean factoryMode = isFactoryMode(stack);
         if (!clearMode && !hasCardData(stack)) {
@@ -563,7 +588,10 @@ public final class ConfigCardUpgradeHelper {
         BlockEntityType<?> storedType = getStoredTileType(data);
         boolean fuzzy = isFuzzyMode(stack);
         List<BlockEntity> targets = new ArrayList<>();
-        for (BlockPos pos : positions) {
+        for (BlockPos pos : new LinkedHashSet<>(positions)) {
+            if (!OperationGuard.canUsePosition(player, pos, false)) {
+                continue;
+            }
             BlockEntity target = player.level().getBlockEntity(pos);
             if (target == null) {
                 continue;
@@ -654,7 +682,7 @@ public final class ConfigCardUpgradeHelper {
 
     public static void handleBlockAction(ServerPlayer player, InteractionHand hand, BlockPos pos, Direction side) {
         Level level = player.level();
-        if (!level.hasChunkAt(pos)) {
+        if (!OperationGuard.acceptRequest(player, false) || !OperationGuard.canUsePosition(player, pos, true)) {
             return;
         }
         ItemStack stack = player.getItemInHand(hand);
@@ -681,6 +709,9 @@ public final class ConfigCardUpgradeHelper {
 
     @Nullable
     public static Component clearUpgradesFromTarget(Player player, BlockEntity tile, boolean sendSuccessMessage) {
+        if (!OperationGuard.canUseTarget(player, tile, false)) {
+            return Component.translatable("message.mekccupgrades.paste.no_access");
+        }
         if (!(tile instanceof IUpgradeTile upgradeTile) || !upgradeTile.supportsUpgrades()) {
             return Component.translatable("message.mekccupgrades.clear.target_no_upgrades");
         }
@@ -921,6 +952,9 @@ public final class ConfigCardUpgradeHelper {
     }
 
     public static boolean fillSupportedUpgrades(Player player, IUpgradeTile tile) {
+        if (!(tile instanceof BlockEntity blockEntity) || !OperationGuard.canUseTarget(player, blockEntity, false)) {
+            return false;
+        }
         if (!tile.supportsUpgrades()) {
             return false;
         }

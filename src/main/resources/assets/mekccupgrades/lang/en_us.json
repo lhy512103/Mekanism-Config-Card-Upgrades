@@ -1,4 +1,6 @@
 {
+  "message.mekccupgrades.batch.invalid_area": "Selection rejected: stay within 32 blocks, use loaded chunks, and select at most 4096 blocks with edges no longer than 32 blocks.",
+  "message.mekccupgrades.batch.too_many_targets": "Selection rejected: at most %s machines can be processed at once.",
   "key.categories.mekccupgrades": "Mek Config Card Upgrades",
   "key.mekccupgrades.batch_paste": "Batch paste configuration card",
   "itemGroup.mekccupgrades": "Mek Config Card Upgrades",

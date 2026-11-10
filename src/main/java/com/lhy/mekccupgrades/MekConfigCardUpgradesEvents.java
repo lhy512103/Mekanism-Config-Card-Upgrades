@@ -2,6 +2,8 @@ package com.lhy.mekccupgrades;
 
 import com.lhy.mekccupgrades.compat.bg2.Bg2PasteScheduler;
 import com.lhy.mekccupgrades.item.CardSlotBagItem;
+import com.lhy.mekccupgrades.security.OperationGuard;
+import com.lhy.mekccupgrades.security.OperationLimits;
 import java.util.Collection;
 import mekanism.common.item.ItemConfigurationCard;
 import net.minecraft.core.BlockPos;
@@ -50,9 +52,15 @@ public final class MekConfigCardUpgradesEvents {
         if (positions.size() <= 1) {
             return;
         }
+        if (!OperationGuard.acceptRequest(player, true) || !OperationGuard.canUsePosition(player, event.getPos(), true)
+              || positions.size() > OperationLimits.MAX_TARGETS) {
+            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCanceled(true);
+            return;
+        }
         int affected = 0;
         for (BlockPos pos : positions) {
-            if (!player.level().hasChunkAt(pos)) {
+            if (!OperationGuard.canUsePosition(player, pos, false)) {
                 continue;
             }
             BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false);

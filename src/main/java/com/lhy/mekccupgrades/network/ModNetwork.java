@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
           ResourceLocation.fromNamespaceAndPath(MekConfigCardUpgradesMod.MOD_ID, "main"),
           () -> PROTOCOL_VERSION,
@@ -20,7 +20,7 @@ public final class ModNetwork {
     }
 
     private static boolean isAcceptedVersion(String version) {
-        return PROTOCOL_VERSION.equals(version) || "ABSENT".equals(version) || "ACCEPTVANILLA".equals(version);
+        return PROTOCOL_VERSION.equals(version);
     }
 
     public static void register() {

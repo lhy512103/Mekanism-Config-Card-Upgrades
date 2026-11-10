@@ -1,6 +1,7 @@
 package com.lhy.mekccupgrades.network;
 
 import com.lhy.mekccupgrades.ConfigCardUpgradeHelper;
+import com.lhy.mekccupgrades.security.OperationGuard;
 import java.util.function.Supplier;
 import mekanism.common.item.ItemConfigurationCard;
 import mekanism.common.tile.interfaces.IUpgradeTile;
@@ -30,7 +31,8 @@ public record FillSupportedUpgradesPacket(BlockPos pos, Direction side, Interact
         NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
-            if (player == null) {
+            if (player == null || !OperationGuard.acceptRequest(player, false)
+                  || !OperationGuard.canUsePosition(player, packet.pos, true)) {
                 return;
             }
             ItemStack stack = player.getItemInHand(packet.hand);

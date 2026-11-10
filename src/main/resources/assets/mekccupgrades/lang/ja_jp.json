@@ -1,4 +1,6 @@
 {
+  "message.mekccupgrades.batch.invalid_area": "範囲が無効です：32ブロック以内の読み込み済み領域で、各辺32ブロック以下、合計4096ブロック以下を選択してください。",
+  "message.mekccupgrades.batch.too_many_targets": "範囲が無効です：一度に処理できる機械は%s台までです。",
   "key.categories.mekccupgrades": "MEK 設定カード拡張",
   "key.mekccupgrades.batch_paste": "設定カードの一括貼り付け",
   "itemGroup.mekccupgrades": "MEK 設定カード拡張",

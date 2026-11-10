@@ -1,4 +1,6 @@
 {
+  "message.mekccupgrades.batch.invalid_area": "选区无效：请在32格内选择已加载区域，边长不超过32格且总体积不超过4096格。",
+  "message.mekccupgrades.batch.too_many_targets": "选区无效：一次最多处理%s台机器。",
   "key.categories.mekccupgrades": "MEK 配置卡扩展",
   "key.mekccupgrades.batch_paste": "批量粘贴配置卡",
   "itemGroup.mekccupgrades": "MEK 配置卡扩展",

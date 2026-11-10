@@ -1,6 +1,7 @@
 package com.lhy.mekccupgrades.network;
 
 import com.lhy.mekccupgrades.integration.mekanism.BagWindowContainerAccess;
+import com.lhy.mekccupgrades.security.OperationGuard;
 import com.lhy.mekccupgrades.integration.mekanism.BagWindowInventorySlot;
 import java.util.List;
 import mekanism.api.Action;
@@ -19,7 +20,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-public record BagWindowActionPacket(ActionType actionType) {
+public record BagWindowActionPacket(ActionType actionType, int containerId) {
     public enum ActionType {
         INSERT_SUPPORTED,
         EXTRACT_ALL
@@ -27,21 +28,27 @@ public record BagWindowActionPacket(ActionType actionType) {
 
     public static void encode(BagWindowActionPacket packet, FriendlyByteBuf buffer) {
         buffer.writeEnum(packet.actionType);
+        buffer.writeVarInt(packet.containerId);
     }
 
     public static BagWindowActionPacket decode(FriendlyByteBuf buffer) {
-        return new BagWindowActionPacket(buffer.readEnum(ActionType.class));
+        return new BagWindowActionPacket(buffer.readEnum(ActionType.class), buffer.readVarInt());
     }
 
     public static void handle(BagWindowActionPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
-            if (player == null) {
+            if (player == null || !OperationGuard.acceptRequest(player, false)) {
                 return;
             }
             AbstractContainerMenu menu = player.containerMenu;
             if (!(menu instanceof MekanismTileContainer<?> tileContainer) || !(menu instanceof BagWindowContainerAccess access)) {
+                return;
+            }
+            if (menu.containerId != packet.containerId || !menu.stillValid(player)
+                  || !tileContainer.getTileEntity().supportsUpgrades()
+                  || !OperationGuard.canUseTarget(player, tileContainer.getTileEntity(), false)) {
                 return;
             }
             TileComponentUpgrade component = tileContainer.getTileEntity().getComponent();

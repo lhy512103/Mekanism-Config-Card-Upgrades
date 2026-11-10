@@ -5,3 +5,5 @@
 1. 新增：卡槽包可绑定 AE2 无线接入点，为配置卡操作提供材料。 / Added: Card slot bags can link to AE2 wireless access points to supply materials for configuration-card actions.
 2. 新增：Building Gadgets 2 建造与替换支持联动副手配置卡。 / Added: Building Gadgets 2 building and exchanging can apply the configuration card held in the off hand.
 3. 修复：移动卡槽包或在界面打开时取用材料不再复制、丢失或覆盖袋内物品。 / Fixed: Moving a card slot bag or using its materials while a menu is open no longer duplicates, loses or overwrites its contents.
+4. 修复：升级安装按实际扣除材料结算，避免改名物品或取料失败造成免费升级。 / Fixed: Upgrade installation now uses actually extracted materials, preventing free upgrades from renamed items or failed extraction.
+5. 修复：清除与降配正确处理已有输出，取料或升级异常时退还未使用材料。 / Fixed: Clearing and downgrading preserve existing output and return unused materials when extraction or upgrade processing fails.

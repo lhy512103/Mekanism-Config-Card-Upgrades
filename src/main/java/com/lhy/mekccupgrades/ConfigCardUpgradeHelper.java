@@ -422,7 +422,10 @@ public final class ConfigCardUpgradeHelper {
             if (failure != null) {
                 return failure;
             }
-            applyFuzzyStoredUpgrades(player, upgradeTile, data);
+            Component applyFailure = applyStoredUpgrades(player, upgradeTile, data, true);
+            if (applyFailure != null) {
+                return applyFailure;
+            }
             if (sendSuccessMessage) {
                 player.sendSystemMessage(MekanismUtils.logFormat(EnumColor.DARK_GREEN, Component.translatable("message.mekccupgrades.paste.fuzzy_success")));
                 if (!unsupported.isEmpty()) {
@@ -477,12 +480,14 @@ public final class ConfigCardUpgradeHelper {
                 return failure;
             }
         }
+        if (hasUpgradeData(data) && upgradeTile != null) {
+            Component applyFailure = applyStoredUpgrades(player, upgradeTile, data, false);
+            if (applyFailure != null) {
+                return applyFailure;
+            }
+        }
         configCardAccess.setConfigurationData(player, getConfigurationOnlyData(data));
         configCardAccess.configurationDataSet();
-        if (hasUpgradeData(data) && upgradeTile != null) {
-            consumeUpgradeItems(player, upgradeTile, data);
-            applyStoredUpgrades(player, upgradeTile, data);
-        }
         if (sendSuccessMessage) {
             player.sendSystemMessage(MekanismUtils.logFormat(EnumColor.DARK_GREEN,
                   MekanismLang.CONFIG_CARD_SET.translate(EnumColor.INDIGO, TextComponentUtil.translate(data.getString(NBTConstants.DATA_NAME)))));
@@ -687,7 +692,10 @@ public final class ConfigCardUpgradeHelper {
         if (failure != null) {
             return failure;
         }
-        applyClear(player, upgradeTile);
+        Component applyFailure = applyClear(player, upgradeTile);
+        if (applyFailure != null) {
+            return applyFailure;
+        }
         if (sendSuccessMessage) {
             player.sendSystemMessage(MekanismUtils.logFormat(EnumColor.DARK_GREEN, Component.translatable("message.mekccupgrades.clear.success")));
         }
@@ -719,12 +727,10 @@ public final class ConfigCardUpgradeHelper {
                     }
                     return openCraftRequestOrMissing(player, boundWap, request, Component.translatable("message.mekccupgrades.paste.missing_upgrade", UpgradeUtils.getStack(upgrade).getHoverName()));
                 }
-                if (current > target && !inventory.insert(UpgradeUtils.getStack(upgrade, current - target))) {
-                    return Component.translatable("message.mekccupgrades.paste.inventory_full");
-                }
+
             }
         }
-        return null;
+        return validateUpgradeReturns(player, component, desired, inventory, false);
     }
 
     @Nullable
@@ -751,9 +757,35 @@ public final class ConfigCardUpgradeHelper {
                     }
                     return openCraftRequestOrMissing(player, boundWap, request, Component.translatable("message.mekccupgrades.paste.missing_upgrade", UpgradeUtils.getStack(upgrade).getHoverName()));
                 }
-                if (current > target && !inventory.insert(UpgradeUtils.getStack(upgrade, current - target))) {
-                    return Component.translatable("message.mekccupgrades.paste.inventory_full");
-                }
+
+            }
+        }
+        return validateUpgradeReturns(player, component, desired, inventory, true);
+    }
+
+    @Nullable
+    private static Component validateUpgradeReturns(Player player, TileComponentUpgrade component, Map<Upgrade, Integer> desired,
+          InventorySimulation inventory, boolean fuzzy) {
+        if (player.getAbilities().instabuild) {
+            return null;
+        }
+        boolean removing = false;
+        for (Upgrade upgrade : Upgrade.values()) {
+            if ((!fuzzy || component.supports(upgrade)) && component.getUpgrades(upgrade) > desired.getOrDefault(upgrade, 0)) {
+                removing = true;
+                break;
+            }
+        }
+        if (removing && !inventory.insert(component.getUpgradeOutputSlot().getStack())) {
+            return Component.translatable("message.mekccupgrades.paste.inventory_full");
+        }
+        for (Upgrade upgrade : Upgrade.values()) {
+            if (fuzzy && !component.supports(upgrade)) {
+                continue;
+            }
+            int returned = component.getUpgrades(upgrade) - desired.getOrDefault(upgrade, 0);
+            if (returned > 0 && !inventory.insert(UpgradeUtils.getStack(upgrade, returned))) {
+                return Component.translatable("message.mekccupgrades.paste.inventory_full");
             }
         }
         return null;
@@ -769,6 +801,9 @@ public final class ConfigCardUpgradeHelper {
         }
         TileComponentUpgrade component = tile.getComponent();
         InventorySimulation inventory = new InventorySimulation(player.getInventory());
+        if (!inventory.insert(component.getUpgradeOutputSlot().getStack())) {
+            return Component.translatable("message.mekccupgrades.clear.inventory_full");
+        }
         for (Upgrade upgrade : Upgrade.values()) {
             int current = component.getUpgrades(upgrade);
             if (current > 0 && !inventory.insert(UpgradeUtils.getStack(upgrade, current))) {
@@ -778,103 +813,111 @@ public final class ConfigCardUpgradeHelper {
         return null;
     }
 
-    public static void consumeUpgradeItems(Player player, IUpgradeTile tile, CompoundTag data) {
-        if (!tile.supportsUpgrades()) {
-            return;
-        }
-        if (player.getAbilities().instabuild) {
-            return;
-        }
+    @Nullable
+    private static Component applyStoredUpgrades(Player player, IUpgradeTile tile, CompoundTag data, boolean fuzzy) {
         TileComponentUpgrade component = tile.getComponent();
         Map<Upgrade, Integer> desired = getStoredUpgrades(data);
+        Map<Upgrade, Integer> reserved = new EnumMap<>(Upgrade.class);
         BlockEntity boundWap = CardSlotBagItem.getFirstBoundWirelessAccessPoint(player);
-        for (Upgrade upgrade : Upgrade.values()) {
-            int current = component.getUpgrades(upgrade);
-            int target = desired.getOrDefault(upgrade, 0);
-            if (target > current) {
-                Ae2MaterialBridge.consumeAccessible(player, UpgradeUtils.getStack(upgrade, target - current), target - current, boundWap);
-            }
-        }
-        player.getInventory().setChanged();
-    }
-
-    public static void applyStoredUpgrades(Player player, IUpgradeTile tile, CompoundTag data) {
-        if (!tile.supportsUpgrades()) {
-            return;
-        }
-        TileComponentUpgrade component = tile.getComponent();
-        Map<Upgrade, Integer> desired = getStoredUpgrades(data);
-        for (Upgrade upgrade : Upgrade.values()) {
-            int current = component.getUpgrades(upgrade);
-            int target = desired.getOrDefault(upgrade, 0);
-            while (current > target) {
-                component.removeUpgrade(upgrade, false);
-                handleRemovedUpgradeItem(player, component);
-                current--;
-            }
-        }
-        for (Upgrade upgrade : Upgrade.values()) {
-            int current = component.getUpgrades(upgrade);
-            int target = desired.getOrDefault(upgrade, 0);
-            if (target > current) {
-                component.addUpgrades(upgrade, target - current);
-            }
-        }
-    }
-
-    public static void applyFuzzyStoredUpgrades(Player player, IUpgradeTile tile, CompoundTag data) {
-        if (!tile.supportsUpgrades()) {
-            return;
-        }
-        TileComponentUpgrade component = tile.getComponent();
-        Map<Upgrade, Integer> desired = getStoredUpgrades(data);
-        for (Upgrade upgrade : Upgrade.values()) {
-            if (!component.supports(upgrade)) {
-                continue;
-            }
-            int current = component.getUpgrades(upgrade);
-            int target = desired.getOrDefault(upgrade, 0);
-            while (current > target) {
-                component.removeUpgrade(upgrade, false);
-                handleRemovedUpgradeItem(player, component);
-                current--;
-            }
-        }
-        for (Upgrade upgrade : Upgrade.values()) {
-            if (!component.supports(upgrade)) {
-                continue;
-            }
-            int current = component.getUpgrades(upgrade);
-            int target = desired.getOrDefault(upgrade, 0);
-            if (target > current) {
-                if (!player.getAbilities().instabuild) {
-                    Ae2MaterialBridge.consumeAccessible(player, UpgradeUtils.getStack(upgrade, target - current), target - current,
-                          CardSlotBagItem.getFirstBoundWirelessAccessPoint(player));
+        try {
+            // Reserve every addition before changing any installed upgrades.
+            for (Upgrade upgrade : Upgrade.values()) {
+                if (fuzzy && !component.supports(upgrade)) {
+                    continue;
                 }
-                component.addUpgrades(upgrade, target - current);
+                int needed = desired.getOrDefault(upgrade, 0) - component.getUpgrades(upgrade);
+                if (needed > 0 && !player.getAbilities().instabuild) {
+                    ItemStack request = UpgradeUtils.getStack(upgrade, needed);
+                    if (!Ae2MaterialBridge.consumeAccessible(player, request, needed, boundWap)) {
+                        return Component.translatable("message.mekccupgrades.paste.missing_upgrade", request.getHoverName());
+                    }
+                    reserved.put(upgrade, needed);
+                }
             }
+            for (Upgrade upgrade : Upgrade.values()) {
+                if (fuzzy && !component.supports(upgrade)) {
+                    continue;
+                }
+                if (!removeUpgradesTo(player, component, upgrade, desired.getOrDefault(upgrade, 0))) {
+                    return Component.translatable("message.mekccupgrades.config_card.internal_error");
+                }
+            }
+            for (Upgrade upgrade : Upgrade.values()) {
+                if (fuzzy && !component.supports(upgrade)) {
+                    continue;
+                }
+                int needed = desired.getOrDefault(upgrade, 0) - component.getUpgrades(upgrade);
+                if (needed > 0) {
+                    int before = component.getUpgrades(upgrade);
+                    int added;
+                    try {
+                        component.addUpgrades(upgrade, needed);
+                    } finally {
+                        // Mekanism updates its count before recalculation callbacks, which may throw.
+                        int installed = Math.max(0, Math.min(needed, component.getUpgrades(upgrade) - before));
+                        if (!player.getAbilities().instabuild) {
+                            reserved.computeIfPresent(upgrade, (key, amount) -> Math.max(0, amount - installed));
+                        }
+                    }
+                    added = component.getUpgrades(upgrade) - before;
+                    if (added != needed) {
+                        return Component.translatable("message.mekccupgrades.config_card.internal_error");
+                    }
+                }
+            }
+            return null;
+        } finally {
+            for (Map.Entry<Upgrade, Integer> entry : reserved.entrySet()) {
+                if (entry.getValue() > 0) {
+                    Ae2MaterialBridge.refund(player, UpgradeUtils.getStack(entry.getKey(), entry.getValue()));
+                }
+            }
+            player.getInventory().setChanged();
         }
-        player.getInventory().setChanged();
     }
 
-
-    public static void applyClear(Player player, IUpgradeTile tile) {
-        if (!tile.supportsUpgrades()) {
-            return;
+    private static boolean removeUpgradesTo(Player player, TileComponentUpgrade component, Upgrade upgrade, int target) {
+        int current = component.getUpgrades(upgrade);
+        while (current > target) {
+            // Preserve existing output before asking Mekanism to put a removed upgrade there.
+            drainUpgradeOutput(player, component);
+            try {
+                component.removeUpgrade(upgrade, false);
+            } finally {
+                int removed = Math.max(0, current - component.getUpgrades(upgrade));
+                ItemStack output = component.getUpgradeOutputSlot().extractItem(Integer.MAX_VALUE, Action.EXECUTE, AutomationType.MANUAL);
+                int produced = output.is(UpgradeUtils.getStack(upgrade).getItem()) ? output.getCount() : 0;
+                Ae2MaterialBridge.refund(player, output);
+                // A recalculation exception can happen after the count changed but before output insertion.
+                if (removed > produced) {
+                    Ae2MaterialBridge.refund(player, UpgradeUtils.getStack(upgrade, removed - produced));
+                }
+            }
+            int remaining = component.getUpgrades(upgrade);
+            if (remaining >= current) {
+                return false;
+            }
+            current = remaining;
         }
+        return true;
+    }
+
+    private static void drainUpgradeOutput(Player player, TileComponentUpgrade component) {
+        ItemStack extracted = component.getUpgradeOutputSlot().extractItem(Integer.MAX_VALUE, Action.EXECUTE, AutomationType.MANUAL);
+        if (!extracted.isEmpty()) {
+            Ae2MaterialBridge.refund(player, extracted);
+        }
+    }
+
+    @Nullable
+    private static Component applyClear(Player player, IUpgradeTile tile) {
         TileComponentUpgrade component = tile.getComponent();
         for (Upgrade upgrade : Upgrade.values()) {
-            int current = component.getUpgrades(upgrade);
-            while (current > 0) {
-                component.removeUpgrade(upgrade, false);
-                ItemStack extracted = component.getUpgradeOutputSlot().extractItem(1, Action.EXECUTE, AutomationType.MANUAL);
-                ItemStack remainder = giveToInventory(player.getInventory(), extracted);
-                if (!remainder.isEmpty()) {
-                    player.drop(remainder, false);
-                }
-                current--;
+            if (!removeUpgradesTo(player, component, upgrade, 0)) {
+                return Component.translatable("message.mekccupgrades.config_card.internal_error");
             }
         }
+        return null;
     }
 
     public static boolean fillSupportedUpgrades(Player player, IUpgradeTile tile) {
@@ -898,17 +941,22 @@ public final class ConfigCardUpgradeHelper {
                 if (toAdd <= 0) {
                     continue;
                 }
-                Ae2MaterialBridge.consumeAccessible(player, UpgradeUtils.getStack(upgrade, toAdd), toAdd,
+                toAdd = Ae2MaterialBridge.extractAccessible(player, UpgradeUtils.getStack(upgrade, toAdd), toAdd,
                       CardSlotBagItem.getFirstBoundWirelessAccessPoint(player));
-            }
-            int added = component.addUpgrades(upgrade, toAdd);
-            if (!player.getAbilities().instabuild && added < toAdd) {
-                ItemStack refund = giveToInventory(player.getInventory(), UpgradeUtils.getStack(upgrade, toAdd - added));
-                if (!refund.isEmpty()) {
-                    player.drop(refund, false);
+                if (toAdd <= 0) {
+                    continue;
                 }
             }
-            if (added > 0) {
+            int before = component.getUpgrades(upgrade);
+            try {
+                component.addUpgrades(upgrade, toAdd);
+            } finally {
+                int installed = Math.max(0, Math.min(toAdd, component.getUpgrades(upgrade) - before));
+                if (!player.getAbilities().instabuild && installed < toAdd) {
+                    Ae2MaterialBridge.refund(player, UpgradeUtils.getStack(upgrade, toAdd - installed));
+                }
+            }
+            if (component.getUpgrades(upgrade) > before) {
                 changed = true;
             }
         }
@@ -918,33 +966,8 @@ public final class ConfigCardUpgradeHelper {
         return changed;
     }
 
-    private static void handleRemovedUpgradeItem(Player player, TileComponentUpgrade component) {
-        ItemStack extracted = component.getUpgradeOutputSlot().extractItem(1, Action.EXECUTE, AutomationType.MANUAL);
-        if (extracted.isEmpty() || player.getAbilities().instabuild) {
-            return;
-        }
-        ItemStack remainder = giveToInventory(player.getInventory(), extracted);
-        if (!remainder.isEmpty()) {
-            player.drop(remainder, false);
-        }
-    }
-
     private static int countInInventory(Inventory inventory, Item item, @Nullable BlockEntity boundWap) {
-        int total = 0;
-        for (List<ItemStack> section : List.of(inventory.items, inventory.offhand)) {
-            for (ItemStack stack : section) {
-                if (stack.is(item)) {
-                    total += stack.getCount();
-                }
-            }
-        }
-        Map<Item, Integer> bagCounts = new HashMap<>();
-        CardSlotBagItem.appendBagContentsToSimulation(inventory, new ArrayList<>(), bagCounts);
-        int local = total + bagCounts.getOrDefault(item, 0);
-        if (boundWap == null) {
-            return local;
-        }
-        return local + (int) Math.min(Integer.MAX_VALUE, Ae2MaterialBridge.countAccessible(inventory, item, boundWap) - local);
+        return Ae2MaterialBridge.countAccessible(inventory, item, boundWap);
     }
 
     @Nullable
@@ -1876,7 +1899,13 @@ public final class ConfigCardUpgradeHelper {
         if (!hasUpgradeData(data)) {
             return Map.of();
         }
-        return Upgrade.buildMap(data.getCompound(UPGRADE_COPY_KEY));
+        Map<Upgrade, Integer> upgrades = new EnumMap<>(Upgrade.class);
+        Upgrade.buildMap(data.getCompound(UPGRADE_COPY_KEY)).forEach((upgrade, amount) -> {
+            if (amount > 0) {
+                upgrades.put(upgrade, Math.min(amount, upgrade.getMax()));
+            }
+        });
+        return upgrades;
     }
 
     private static List<Upgrade> getUnsupportedDesiredUpgrades(TileComponentUpgrade component, Map<Upgrade, Integer> desired) {
@@ -2135,7 +2164,8 @@ public final class ConfigCardUpgradeHelper {
         }
 
         private boolean remove(ItemStack stack, int amount) {
-            if (counts.getOrDefault(stack.getItem(), 0) < amount) {
+            int matching = slots.stream().filter(slot -> ItemStack.isSameItemSameTags(slot, stack)).mapToInt(ItemStack::getCount).sum();
+            if (matching < amount) {
                 return false;
             }
             int remaining = amount;
@@ -2143,7 +2173,7 @@ public final class ConfigCardUpgradeHelper {
                 if (remaining <= 0) {
                     break;
                 }
-                if (slot.is(stack.getItem())) {
+                if (ItemStack.isSameItemSameTags(slot, stack)) {
                     int toShrink = Math.min(slot.getCount(), remaining);
                     slot.shrink(toShrink);
                     remaining -= toShrink;

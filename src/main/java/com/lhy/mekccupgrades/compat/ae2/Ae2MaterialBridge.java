@@ -33,32 +33,77 @@ public final class Ae2MaterialBridge {
         if (request.isEmpty()) {
             return 0;
         }
-        int total = countInPlayerInventory(inventory, candidate -> ItemStack.isSameItemSameTags(candidate, request));
+        long total = countInPlayerInventory(inventory, candidate -> ItemStack.isSameItemSameTags(candidate, request));
         total += CardSlotBagItem.countStacksMatchingAllCardSlotBags(inventory, candidate -> ItemStack.isSameItemSameTags(candidate, request));
         if (boundWap != null) {
-            total += (int) Math.min(Integer.MAX_VALUE, Ae2Reflection.countAvailable(Ae2Reflection.getGridFromWirelessAccessPoint(boundWap), request));
+            total += Math.max(0, Math.min(Integer.MAX_VALUE, Ae2Reflection.countAvailable(Ae2Reflection.getGridFromWirelessAccessPoint(boundWap), request)));
         }
-        return total;
+        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
     public static boolean consumeAccessible(Player player, ItemStack request, int amount, @Nullable BlockEntity boundWap) {
-        if (request.isEmpty() || amount <= 0) {
+        if (amount <= 0) {
             return true;
+        }
+        int extracted = extractAccessible(player, request, amount, boundWap);
+        if (extracted == amount) {
+            return true;
+        }
+        refund(player, request.copyWithCount(extracted));
+        return false;
+    }
+
+    /** Returns only the amount actually removed, never a simulated stock count. */
+    public static int extractAccessible(Player player, ItemStack request, int amount, @Nullable BlockEntity boundWap) {
+        if (request.isEmpty() || amount <= 0) {
+            return 0;
         }
         int remaining = removeFromPlayerInventory(player.getInventory(), candidate -> ItemStack.isSameItemSameTags(candidate, request), amount);
         if (remaining > 0) {
             int bagCount = Math.min(remaining, CardSlotBagItem.countStacksMatchingAllCardSlotBags(player.getInventory(), candidate -> ItemStack.isSameItemSameTags(candidate, request)));
             if (bagCount > 0) {
-                CardSlotBagItem.consumeFromBags(player.getInventory(), candidate -> ItemStack.isSameItemSameTags(candidate, request), bagCount);
-                remaining -= bagCount;
+                if (CardSlotBagItem.consumeFromBags(player.getInventory(), candidate -> ItemStack.isSameItemSameTags(candidate, request), bagCount)) {
+                    remaining -= bagCount;
+                }
             }
         }
         if (remaining > 0 && boundWap != null) {
             long extracted = Ae2Reflection.extract(player, boundWap, request, remaining);
-            remaining -= (int) Math.min(Integer.MAX_VALUE, extracted);
+            remaining -= (int) Math.max(0, Math.min(remaining, extracted));
         }
         player.getInventory().setChanged();
-        return remaining <= 0;
+        return amount - remaining;
+    }
+
+    public static void refund(Player player, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        ItemStack remainder = CardSlotBagItem.insertIntoBags(player.getInventory(), stack);
+        Inventory inventory = player.getInventory();
+        // Inventory.add discards overflow in creative mode; preserve refunds in every game mode.
+        for (List<ItemStack> section : List.of(inventory.items, inventory.offhand)) {
+            for (ItemStack existing : section) {
+                if (!existing.isEmpty() && ItemStack.isSameItemSameTags(existing, remainder)) {
+                    int moved = Math.min(remainder.getCount(), Math.max(0, existing.getMaxStackSize() - existing.getCount()));
+                    existing.grow(moved);
+                    remainder.shrink(moved);
+                }
+            }
+        }
+        for (List<ItemStack> section : List.of(inventory.items, inventory.offhand)) {
+            for (int slot = 0; slot < section.size() && !remainder.isEmpty(); slot++) {
+                if (section.get(slot).isEmpty()) {
+                    int moved = Math.min(remainder.getCount(), remainder.getMaxStackSize());
+                    section.set(slot, remainder.copyWithCount(moved));
+                    remainder.shrink(moved);
+                }
+            }
+        }
+        if (!remainder.isEmpty()) {
+            player.drop(remainder, false);
+        }
+        inventory.setChanged();
     }
 
     public static int countAccessible(Inventory inventory, Item item, @Nullable BlockEntity boundWap) {

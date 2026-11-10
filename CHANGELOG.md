@@ -12,3 +12,4 @@
 8. 修复：配置卡和BG2兼容注入的加载问题，并隔离专用服务器不应加载的客户端界面代码。 / Fixed: Corrected configuration-card and BG2 compatibility hooks and isolated client GUI code from dedicated servers.
 9. 修复：IPN界面兼容不再改写用户配置文件，避免覆盖已有设置。 / Fixed: IPN screen compatibility no longer rewrites configuration files or overwrites existing settings.
 10. 修复：机器界面一键装卸按实际变更结算，避免异常时升级卡重复或丢失。 / Fixed: One-click machine upgrade transfers settle actual changes to prevent duplicated or lost upgrade items on failure.
+11. 优化：AE2取料和合成请求兼容性，并为兼容失败提供明确日志。 / Improved: AE2 material extraction and crafting-request compatibility, with clear diagnostics when integration fails.

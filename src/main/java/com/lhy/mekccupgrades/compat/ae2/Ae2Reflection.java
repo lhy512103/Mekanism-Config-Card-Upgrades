@@ -1,17 +1,17 @@
 package com.lhy.mekccupgrades.compat.ae2;
 
+import com.lhy.mekccupgrades.MekConfigCardUpgradesMod;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,7 +24,8 @@ final class Ae2Reflection {
 
     private static final String AE_ITEM_KEY = "appeng.api.stacks.AEItemKey";
     private static final String ACTIONABLE = "appeng.api.config.Actionable";
-    private static final String PLAYER_SOURCE = "appeng.me.helpers.PlayerSource";
+    private static final String ACTION_SOURCE = "appeng.api.networking.security.IActionSource";
+    private static final Set<String> REPORTED_FAILURES = ConcurrentHashMap.newKeySet();
     private static final String STORAGE_HELPER = "appeng.api.storage.StorageHelper";
     private static final String CRAFT_AMOUNT_MENU = "appeng.menu.me.crafting.CraftAmountMenu";
     private static final String MENU_LOCATORS = "appeng.menu.locator.MenuLocators";
@@ -58,7 +59,7 @@ final class Ae2Reflection {
 
     private static Class<?> aeItemKeyClass;
     private static Class<?> actionableClass;
-    private static Class<?> playerSourceClass;
+    private static Method actionSourceOfPlayer;
     private static Class<?> storageHelperClass;
     private static Class<?> craftAmountMenuClass;
     private static Class<?> menuLocatorsClass;
@@ -89,9 +90,7 @@ final class Ae2Reflection {
     private static Method menuLocatorLocate;
     private static Class<?> wirelessTerminalMenuHostClass;
     private static Method menuHostGetActionableNode;
-    private static Method menuOpenerOpen;
-    private static Field craftAmountTypeField;
-    private static Method craftAmountSetWhatToCraft;
+    private static Method craftAmountOpen;
     @Nullable
     private static Constructor<?> wtlibCurioLocatorCtor;
 
@@ -139,7 +138,8 @@ final class Ae2Reflection {
             keyCounterGet = keyCounterClass.getMethod("get", aeKeyClass);
             storageReadLoaded = true;
             return true;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("initializing storage read API; storage queries disabled", t);
             storageReadLoaded = false;
             return false;
         }
@@ -155,15 +155,17 @@ final class Ae2Reflection {
         }
         try {
             actionableClass = load(ACTIONABLE);
-            playerSourceClass = load(PLAYER_SOURCE);
+            Class<?> actionSourceClass = load(ACTION_SOURCE);
+            actionSourceOfPlayer = actionSourceClass.getMethod("ofPlayer", Player.class, load("appeng.api.networking.security.IActionHost"));
             storageHelperClass = load(STORAGE_HELPER);
             energySourceClass = load(I_ENERGY_SOURCE);
             actionableModulate = Enum.valueOf((Class<Enum>) actionableClass.asSubclass(Enum.class), "MODULATE");
-            poweredExtraction = storageHelperClass.getMethod("poweredExtraction", energySourceClass, meStorageClass, aeKeyClass, long.class, load("appeng.api.networking.security.IActionSource"), actionableClass);
+            poweredExtraction = storageHelperClass.getMethod("poweredExtraction", energySourceClass, meStorageClass, aeKeyClass, long.class, actionSourceClass, actionableClass);
             gridGetEnergyService = gridClass.getMethod("getEnergyService");
             storageExtractLoaded = true;
             return true;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("initializing storage extraction API; ME extraction disabled", t);
             storageExtractLoaded = false;
             return false;
         }
@@ -183,7 +185,8 @@ final class Ae2Reflection {
             getCraftables = craftingServiceClass.getMethod("getCraftables", load("appeng.api.storage.AEKeyFilter"));
             craftingQueryLoaded = true;
             return true;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("initializing crafting query API; craftability queries disabled", t);
             craftingQueryLoaded = false;
             return false;
         }
@@ -206,14 +209,11 @@ final class Ae2Reflection {
             menuLocatorLocate = menuLocatorClass.getMethod("locate", Player.class, Class.class);
             menuHostGetActionableNode = wirelessTerminalMenuHostClass.getMethod("getActionableNode");
             wtlibCurioLocatorCtor = resolveWtlibCurioLocatorCtor();
-            menuOpenerOpen = load("appeng.menu.MenuOpener").getMethod("open",
-                  net.minecraft.world.inventory.MenuType.class, Player.class, menuLocatorClass);
-            craftAmountTypeField = craftAmountMenuClass.getField("TYPE");
-            craftAmountSetWhatToCraft = craftAmountMenuClass.getDeclaredMethod("setWhatToCraft", aeKeyClass, int.class);
-            craftAmountSetWhatToCraft.setAccessible(true);
+            craftAmountOpen = craftAmountMenuClass.getMethod("open", ServerPlayer.class, menuLocatorClass, aeKeyClass, int.class);
             craftUiLoaded = true;
             return true;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("initializing crafting menu API; crafting UI disabled", t);
             craftUiLoaded = false;
             return false;
         }
@@ -231,7 +231,8 @@ final class Ae2Reflection {
             wirelessAccessPointClass = load(I_WAP);
             wirelessTypeLoaded = true;
             return true;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("initializing wireless access point type; WAP binding disabled", t);
             wirelessTypeLoaded = false;
             return false;
         }
@@ -251,7 +252,8 @@ final class Ae2Reflection {
             gridNodeGetGrid = gridNodeClass.getMethod("getGrid");
             wirelessGridBridgeLoaded = true;
             return true;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("initializing wireless grid API; WAP grid access disabled", t);
             wirelessGridBridgeLoaded = false;
             return false;
         }
@@ -272,7 +274,8 @@ final class Ae2Reflection {
             gridLinkablesRegister = gridLinkablesClass.getMethod("register", itemLike, gridLinkableHandlerClass);
             gridLinkablesApiLoaded = true;
             return true;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("initializing GridLinkables API; terminal-style binding disabled", t);
             gridLinkablesApiLoaded = false;
             return false;
         }
@@ -290,7 +293,8 @@ final class Ae2Reflection {
         try {
             Object node = wapGetActionableNode.invoke(blockEntity);
             return node == null ? null : gridNodeGetGrid.invoke(node);
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            warnOnce("resolving WAP grid; treating access point as unavailable", failure);
             return null;
         }
     }
@@ -309,7 +313,8 @@ final class Ae2Reflection {
             Object stacks = getAvailableStacks.invoke(inventory);
             Object amount = keyCounterGet.invoke(stacks, key);
             return amount instanceof Number number ? number.longValue() : 0;
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            warnOnce("reading ME stock; returning zero available", failure);
             return 0;
         }
     }
@@ -330,7 +335,8 @@ final class Ae2Reflection {
                   (proxy, method, args) -> method.getName().equals("matches") && args != null && args.length == 1 && key.equals(args[0])
             ));
             return craftables != null && !craftables.isEmpty();
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            warnOnce("querying craftable items; treating request as not craftable", failure);
             return false;
         }
     }
@@ -351,11 +357,11 @@ final class Ae2Reflection {
             if (key == null) {
                 return 0;
             }
-            Object actionSource = playerSourceClass.getConstructor(Player.class, load("appeng.api.networking.security.IActionHost"))
-                  .newInstance(player, wirelessAccessPoint);
+            Object actionSource = actionSourceOfPlayer.invoke(null, player, wirelessAccessPoint);
             Object extracted = poweredExtraction.invoke(null, energy, inventory, key, amount, actionSource, actionableModulate);
             return extracted instanceof Number number ? number.longValue() : 0;
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            warnOnce("extracting ME items; extraction could not be confirmed", failure);
             return 0;
         }
     }
@@ -379,17 +385,11 @@ final class Ae2Reflection {
             if (locator == null) {
                 return false;
             }
-            Object typedLocator = menuLocatorClass.cast(locator);
-            Object typedKey = aeKeyClass.cast(key);
-            Object menuType = craftAmountTypeField.get(null);
-            menuOpenerOpen.invoke(null, menuType, player, typedLocator);
-            if (!craftAmountMenuClass.isInstance(player.containerMenu)) {
-                return false;
-            }
-            craftAmountSetWhatToCraft.invoke(player.containerMenu, typedKey, initialAmount);
-            ((AbstractContainerMenu) player.containerMenu).broadcastChanges();
-            return true;
-        } catch (Throwable ignored) {
+            // AE2 owns menu creation, initial item synchronization, and broadcastChanges.
+            craftAmountOpen.invoke(null, player, locator, key, initialAmount);
+            return craftAmountMenuClass.isInstance(player.containerMenu);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            warnOnce("opening crafting amount menu; menu request failed", failure);
             return false;
         }
     }
@@ -414,7 +414,8 @@ final class Ae2Reflection {
             Object storA = gridGetStorageService.invoke(gridA);
             Object storB = gridGetStorageService.invoke(gridB);
             return storA != null && storA == storB;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("comparing terminal grids; treating grids as different", t);
             return false;
         }
     }
@@ -453,7 +454,8 @@ final class Ae2Reflection {
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            warnOnce("finding inventory or Curios terminal locator; no locator returned", failure);
         }
         return null;
     }
@@ -466,7 +468,8 @@ final class Ae2Reflection {
         try {
             Object host = menuLocatorLocate.invoke(locator, player, wirelessTerminalMenuHostClass);
             return wirelessTerminalMenuHostClass.isInstance(host) ? host : null;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("locating wireless terminal host; this locator was skipped", t);
             return null;
         }
     }
@@ -479,7 +482,8 @@ final class Ae2Reflection {
             refreshTerminalHost(host);
             Object actionableGrid = getGridFromActionHost(host);
             return gridsEquivalent(actionableGrid, boundGrid);
-        } catch (Throwable t) {
+        } catch (LinkageError | RuntimeException t) {
+            warnOnce("checking terminal grid compatibility; this terminal was skipped", t);
             return false;
         }
     }
@@ -490,7 +494,8 @@ final class Ae2Reflection {
                 Method method = host.getClass().getMethod(methodName);
                 method.invoke(host);
             } catch (NoSuchMethodException ignored) {
-            } catch (Throwable ignored) {
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+                warnOnce("refreshing wireless terminal host; refresh failed", failure);
             }
         }
     }
@@ -500,7 +505,8 @@ final class Ae2Reflection {
         try {
             Object node = menuHostGetActionableNode.invoke(host);
             return node == null ? null : gridNodeGetGrid.invoke(node);
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("reading wireless terminal grid; treating terminal as disconnected", t);
             return null;
         }
     }
@@ -512,7 +518,8 @@ final class Ae2Reflection {
         }
         try {
             return load("de.mari_023.ae2wtlib.curio.CurioLocator").getConstructor(String.class, int.class);
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            warnOnce("initializing AE2wtlib CurioLocator; Curios terminal lookup disabled", failure);
             return null;
         }
     }
@@ -543,8 +550,26 @@ final class Ae2Reflection {
             );
             gridLinkablesRegister.invoke(null, item, handler);
             return true;
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException t) {
+            warnOnce("registering GridLinkables handler; item linking registration failed", t);
             return false;
+        }
+    }
+
+    private static void warnOnce(String operation, Throwable failure) {
+        Throwable cause = failure;
+        while (cause instanceof InvocationTargetException invocation && invocation.getCause() != null) {
+            cause = invocation.getCause();
+        }
+        // Reflection wraps target failures: never turn VM shutdown/resource failures into missing stock.
+        if (cause instanceof VirtualMachineError fatal) {
+            throw fatal;
+        }
+        if (cause instanceof ThreadDeath fatal) {
+            throw fatal;
+        }
+        if (REPORTED_FAILURES.add(operation)) {
+            MekConfigCardUpgradesMod.LOGGER.warn("AE2 compatibility failure while {} (reported once)", operation, cause);
         }
     }
 

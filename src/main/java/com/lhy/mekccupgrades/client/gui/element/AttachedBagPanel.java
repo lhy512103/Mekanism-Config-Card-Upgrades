@@ -12,9 +12,12 @@ import mekanism.common.inventory.container.IGUIWindow;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
 import com.lhy.mekccupgrades.network.BagWindowActionPacket;
 import com.lhy.mekccupgrades.network.ModNetwork;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,9 +30,11 @@ public class AttachedBagPanel extends GuiElement {
     private static final int BAG_ACTION_BUTTON_SIZE = 9;
     private static final int BAG_BUTTON_RIGHT_MARGIN = 6;
     private static final int BAG_BUTTON_GAP = 4;
+    private final List<VirtualInventoryContainerSlot> slots;
 
     public AttachedBagPanel(IGuiWrapper gui, IGUIWindow parentWindow, int x, int y, List<VirtualInventoryContainerSlot> slots) {
         super(gui, x, y, PANEL_WIDTH, PANEL_HEIGHT);
+        this.slots = slots;
         int secondLeft = PANEL_WIDTH - BAG_BUTTON_RIGHT_MARGIN - BAG_ACTION_BUTTON_SIZE;
         int firstLeft = secondLeft - BAG_ACTION_BUTTON_SIZE - BAG_BUTTON_GAP;
         addChild(new UpgradeIconButton(gui, relativeX + firstLeft, relativeY + 4, BAG_ACTION_BUTTON_SIZE, BAG_ACTION_BUTTON_SIZE, false,
@@ -54,6 +59,41 @@ public class AttachedBagPanel extends GuiElement {
     @Override
     public void renderForeground(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         drawTitleText(guiGraphics, Component.translatable("item.mekccupgrades.card_slot_bag"), 6);
+    }
+
+    @Override
+    public void renderToolTip(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        super.renderToolTip(guiGraphics, mouseX, mouseY);
+        ItemStack hoveredStack = findHoveredStack(mouseX, mouseY);
+        if (!hoveredStack.isEmpty()) {
+            guiGraphics.renderTooltip(getFont(),
+                  Screen.getTooltipFromItem(Minecraft.getInstance(), hoveredStack),
+                  hoveredStack.getTooltipImage(),
+                  hoveredStack,
+                  mouseX,
+                  mouseY);
+        }
+    }
+
+    private ItemStack findHoveredStack(int mouseX, int mouseY) {
+        int localX = mouseX - getGuiLeft();
+        int localY = mouseY - getGuiTop();
+        int gridLeft = relativeX + 7;
+        int gridTop = relativeY + 17;
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                int slotLeft = gridLeft + col * 18;
+                int slotTop = gridTop + row * 18;
+                if (localX >= slotLeft + 1 && localX < slotLeft + 17 && localY >= slotTop + 1 && localY < slotTop + 17) {
+                    int slotIndex = col + row * 9;
+                    if (slotIndex < slots.size()) {
+                        return slots.get(slotIndex).getStackToRender();
+                    }
+                    return ItemStack.EMPTY;
+                }
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     /**

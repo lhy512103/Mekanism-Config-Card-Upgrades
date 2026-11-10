@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.lhy.mekccupgrades.MekConfigCardUpgradesMod;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -32,14 +31,11 @@ public final class IPNCompat {
         if (!RECORDED_SCREENS.add(screenClassName)) {
             return;
         }
-        boolean runtimePatched = applyRuntimeIgnore(screenClass);
+        applyRuntimeIgnore(screenClass);
         try {
             Files.createDirectories(HINT_FILE.getParent());
             JsonObject root = readHintRoot();
             if (root.has(screenClassName)) {
-                if (runtimePatched) {
-                    MekConfigCardUpgradesMod.LOGGER.info("[mekccupgrades] Applied runtime IPN ignore for screen {}", screenClassName);
-                }
                 return;
             }
             JsonObject hint = new JsonObject();
@@ -51,9 +47,7 @@ public final class IPNCompat {
             try (Writer writer = Files.newBufferedWriter(HINT_FILE)) {
                 GSON.toJson(root, writer);
             }
-            MekConfigCardUpgradesMod.LOGGER.info("[mekccupgrades] Added IPN ignore hint for screen {}", screenClassName);
-        } catch (IOException exception) {
-            MekConfigCardUpgradesMod.LOGGER.warn("[mekccupgrades] Failed writing IPN integration hint for {}", screenClassName, exception);
+        } catch (IOException ignored) {
         }
     }
 
@@ -75,8 +69,7 @@ public final class IPNCompat {
                 // Older/newer IPN versions may not expose this mutator; ignore silently.
             }
             return true;
-        } catch (ReflectiveOperationException exception) {
-            MekConfigCardUpgradesMod.LOGGER.debug("[mekccupgrades] Failed runtime IPN ignore patch for {}", screenClass.getName(), exception);
+        } catch (ReflectiveOperationException ignored) {
             return false;
         }
     }

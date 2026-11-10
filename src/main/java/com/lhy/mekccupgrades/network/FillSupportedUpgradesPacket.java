@@ -43,7 +43,7 @@ public record FillSupportedUpgradesPacket(BlockPos pos, Direction side, Interact
             }
             boolean changed = ConfigCardUpgradeHelper.fillSupportedUpgrades(player, upgradeTile);
             if (changed) {
-                player.sendSystemMessage(Component.literal("已一键放入支持的升级卡"));
+                player.sendSystemMessage(Component.translatable("message.mekccupgrades.fill_upgrades.success"));
             }
         });
         context.setPacketHandled(true);

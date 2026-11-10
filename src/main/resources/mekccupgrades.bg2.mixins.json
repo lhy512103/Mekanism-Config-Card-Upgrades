@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.lhy.mekccupgrades.mixin.compat.bg2",
+  "compatibilityLevel": "JAVA_17",
+  "plugin": "com.lhy.mekccupgrades.mixin.compat.bg2.Bg2MixinPlugin",
+  "refmap": "mekccupgrades.refmap.json",
+  "mixins": [
+    "Bg2AddToMapMixin",
+    "Bg2RenderBlockBeMixin"
+  ]
+}

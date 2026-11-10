@@ -11,8 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class BagWindowInventorySlot extends BasicInventorySlot {
     public BagWindowInventorySlot(ItemStack initialStack, @Nullable IContentsListener listener) {
-        super(Integer.MAX_VALUE, alwaysTrueBi, (stack, automationType) -> CardSlotBagItem.isSupportedBagItem(stack), CardSlotBagItem::isSupportedBagItem, listener, 0, 0);
-        obeyStackLimit = false;
+        super(alwaysTrueBi, (stack, automationType) -> CardSlotBagItem.isSupportedBagItem(stack), CardSlotBagItem::isSupportedBagItem, listener, 0, 0);
         current = initialStack.copy();
     }
 

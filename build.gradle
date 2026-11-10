@@ -59,6 +59,11 @@ minecraft {
 mixin {
     add sourceSets.main, "${mod_id}.refmap.json"
     config "${mod_id}.mixins.json"
+    config "${mod_id}.bg2.mixins.json"
+}
+
+sourceSets.named('main').configure { main ->
+    main.java.srcDir('src/bg2stub/java')
 }
 
 repositories {
@@ -115,7 +120,12 @@ tasks.named('jar', Jar).configure {
                 "Implementation-Vendor"  : mod_authors
         ])
     }
+    exclude('**/com/direwolf20/buildinggadgets2/**')
     finalizedBy 'reobfJar'
+}
+
+tasks.named('sourcesJar', Jar).configure {
+    exclude('**/com/direwolf20/buildinggadgets2/**')
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -44,3 +44,10 @@ description='''${mod_description}'''
     versionRange="[5.2.0+1.20.1,)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="buildinggadgets2"
+    mandatory=false
+    versionRange="[1.0.0,)"
+    ordering="NONE"
+    side="BOTH"

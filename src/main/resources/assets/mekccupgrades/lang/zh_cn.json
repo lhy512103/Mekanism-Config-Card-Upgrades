@@ -1,7 +1,107 @@
 {
   "key.categories.mekccupgrades": "MEK 配置卡扩展",
   "key.mekccupgrades.batch_paste": "批量粘贴配置卡",
+  "itemGroup.mekccupgrades": "MEK 配置卡扩展",
   "item.mekccupgrades.card_slot_bag": "卡槽包",
+  "message.mekccupgrades.card_slot_bag.ae_bound": "卡槽包已绑定无线访问点：%s, %s, %s",
+  "message.mekccupgrades.card_slot_bag.not_found": "未找到卡槽包",
+  "tooltip.mekccupgrades.card_slot_bag.ae_unbound": "未绑定 AE2 无线访问点",
+  "tooltip.mekccupgrades.card_slot_bag.ae_bound": "已绑定 AE2 无线访问点 %s (%s, %s, %s)",
   "tooltip.mekccupgrades.card_slot_bag.insert_supported": "一键放入",
-  "tooltip.mekccupgrades.card_slot_bag.extract_all": "一键移出"
+  "tooltip.mekccupgrades.card_slot_bag.extract_all": "一键移出",
+
+  "mekccupgrades.paste_mode.precise": "精准模式",
+  "mekccupgrades.paste_mode.fuzzy": "模糊模式",
+  "mekccupgrades.paste_mode.clear": "清除模式",
+  "mekccupgrades.paste_mode.factory": "工厂模式",
+
+  "message.mekccupgrades.mode_switched": "配置卡已切换为%s",
+
+  "message.mekccupgrades.generic_machine": "该机器",
+
+  "message.mekccupgrades.paste.no_access": "粘贴失败，无法访问目标",
+  "message.mekccupgrades.paste.no_data": "粘贴失败，配置卡没有保存数据",
+  "message.mekccupgrades.paste.no_upgrade_data": "粘贴失败，配置卡没有保存升级数据",
+  "message.mekccupgrades.paste.target_no_upgrades": "粘贴失败，目标不支持升级",
+  "message.mekccupgrades.paste.fuzzy_success": "模糊模式粘贴成功",
+  "message.mekccupgrades.paste.no_config_card": "粘贴失败，目标不支持配置卡",
+  "message.mekccupgrades.paste.invalid_data": "粘贴失败，配置卡数据无效",
+  "message.mekccupgrades.paste.target_missing": "粘贴失败，目标机器不存在",
+  "message.mekccupgrades.paste.inventory_full": "粘贴失败，背包空间不足",
+  "message.mekccupgrades.paste.tile_no_upgrade": "粘贴失败，%s 不支持 %s",
+  "message.mekccupgrades.paste.missing_upgrade": "粘贴失败，缺少 %s",
+
+  "message.mekccupgrades.batch.no_card_data": "批量粘贴失败，配置卡没有保存数据",
+  "message.mekccupgrades.chain.no_card_data": "连锁粘贴失败，配置卡没有保存数据",
+
+  "message.mekccupgrades.batch.none_clear": "批量清除失败，范围内没有可清除升级的机器",
+  "message.mekccupgrades.batch.none_factory": "批量工厂升级失败，范围内没有可升级到目标等级的机器",
+  "message.mekccupgrades.batch.none_paste": "批量粘贴失败，范围内没有兼容机器",
+  "message.mekccupgrades.chain.none_clear": "连锁清除失败，范围内没有可清除升级的机器",
+  "message.mekccupgrades.chain.none_factory": "连锁工厂升级失败，范围内没有可升级到目标等级的机器",
+  "message.mekccupgrades.chain.none_paste": "连锁粘贴失败，范围内没有兼容机器",
+
+  "message.mekccupgrades.batch.stopped_clear": "批量清除在 %s, %s, %s 处停止：%s",
+  "message.mekccupgrades.batch.stopped_factory": "批量工厂升级在 %s, %s, %s 处停止：%s",
+  "message.mekccupgrades.batch.stopped_paste": "批量粘贴在 %s, %s, %s 处停止：%s",
+  "message.mekccupgrades.chain.stopped_clear": "连锁清除在 %s, %s, %s 处停止：%s",
+  "message.mekccupgrades.chain.stopped_factory": "连锁工厂升级在 %s, %s, %s 处停止：%s",
+  "message.mekccupgrades.chain.stopped_paste": "连锁粘贴在 %s, %s, %s 处停止：%s",
+
+  "message.mekccupgrades.batch.done_clear": "批量清除完成，共处理 %s 台机器",
+  "message.mekccupgrades.batch.done_factory": "批量工厂升级完成，共处理 %s 台机器",
+  "message.mekccupgrades.batch.done_paste": "批量粘贴完成，共处理 %s 台机器",
+  "message.mekccupgrades.chain.done_clear": "连锁清除完成，共处理 %s 台机器",
+  "message.mekccupgrades.chain.done_factory": "连锁工厂升级完成，共处理 %s 台机器",
+  "message.mekccupgrades.chain.done_paste": "连锁粘贴完成，共处理 %s 台机器",
+
+  "message.mekccupgrades.clear.target_no_upgrades": "清除失败，目标不支持升级",
+  "message.mekccupgrades.clear.no_upgrades": "清除失败，目标没有可移出的升级",
+  "message.mekccupgrades.clear.success": "清除模式清除成功",
+  "message.mekccupgrades.clear.inventory_full": "清除失败，背包空间不足",
+
+  "message.mekccupgrades.factory.success": "工厂模式升级成功",
+  "message.mekccupgrades.factory.no_tier_on_card": "工厂模式失败，配置卡没有保存工厂等级",
+  "message.mekccupgrades.factory.target_not_compatible": "工厂模式失败，目标不被识别为兼容工厂",
+  "message.mekccupgrades.factory.target_tier_higher": "工厂模式失败，目标工厂等级高于配置卡记录",
+  "message.mekccupgrades.factory.tile_missing_after": "工厂模式失败，升级后的机器不存在",
+  "message.mekccupgrades.factory.final_tier_mismatch": "工厂模式失败，未能升级到目标工厂等级",
+  "message.mekccupgrades.factory.no_standard_upgrade_attr": "工厂模式失败，目标不支持工厂安装器升级",
+  "message.mekccupgrades.factory.cannot_apply_installer": "工厂模式失败，无法应用%s",
+  "message.mekccupgrades.factory.in_use": "工厂模式失败，目标正在被使用",
+  "message.mekccupgrades.factory.no_upgrade_export": "工厂模式失败，目标无法导出升级数据",
+  "message.mekccupgrades.factory.not_upgradeable": "工厂模式失败，目标不可升级",
+  "message.mekccupgrades.factory.missing_installer": "工厂模式失败，缺少%s",
+  "message.mekccupgrades.factory.extra_tier_unsupported": "工厂模式失败，不支持目标扩展工厂等级：%s",
+  "message.mekccupgrades.factory.extra_not_supported": "工厂模式失败，目标不支持扩展工厂升级",
+  "message.mekccupgrades.factory.extra_no_path": "工厂模式失败，当前等级没有可用的扩展工厂升级路径",
+  "message.mekccupgrades.factory.extra_no_extra_installer": "工厂模式失败，目标不支持扩展工厂安装器升级",
+  "message.mekccupgrades.factory.recipe_family_unknown": "工厂模式失败，未识别到配方型工厂类型",
+  "message.mekccupgrades.factory.recipe_tier_unsupported": "工厂模式失败，不支持目标工厂等级：%s",
+  "message.mekccupgrades.factory.recipe_wrong_family": "工厂模式失败，目标属于其他工厂类型",
+  "message.mekccupgrades.factory.recipe_step_tier_bad": "工厂模式失败，不支持配方型等级：%s",
+  "message.mekccupgrades.factory.recipe_block_missing": "工厂模式失败，未找到目标工厂方块：%s",
+  "message.mekccupgrades.factory.recipe_missing_ingots": "工厂模式失败，缺少工厂升级材料（锭）",
+  "message.mekccupgrades.factory.recipe_missing_circuits": "工厂模式失败，缺少工厂升级材料（电路）",
+  "message.mekccupgrades.factory.recipe_missing_alloys": "工厂模式失败，缺少工厂升级材料（合金）",
+  "message.mekccupgrades.factory.recipe_no_machine": "工厂模式失败，目标机器不存在",
+  "message.mekccupgrades.factory.recipe_no_tier_upgrade": "工厂模式失败，目标不支持工厂升级",
+
+  "message.mekccupgrades.factory.installer_label": "%s工厂安装器",
+
+  "message.mekccupgrades.fuzzy.skipped_line": "已跳过不兼容升级：%s 不支持 %s",
+
+  "message.mekccupgrades.ae.order_opened": "已打开 ME 下单界面：%s",
+  "message.mekccupgrades.ae.missing_bind_suffix": "%s（如需从 ME 补货或下单，请先将卡槽包绑定到无线访问点）",
+  "message.mekccupgrades.ae.no_pattern_suffix": "%s（ME 网络中没有对应样板，或未检测到可用的同网无线终端）",
+
+  "message.mekccupgrades.fill_upgrades.success": "已一键放入支持的升级卡",
+
+  "message.mekccupgrades.config_card.internal_error": "配置卡粘贴失败：内部错误（详见日志 mekccupgrades）",
+
+  "message.mekccupgrades.client.batch_action_clear": "批量清除",
+  "message.mekccupgrades.client.batch_action_factory": "批量工厂升级",
+  "message.mekccupgrades.client.batch_action_paste": "批量粘贴",
+  "message.mekccupgrades.client.batch_first_corner": "%s已选择第一点：%s, %s, %s",
+  "message.mekccupgrades.client.batch_selection_cleared": "已清除当前批量粘贴选区"
 }

@@ -83,18 +83,9 @@ public abstract class ItemConfigurationCardMixin {
         } catch (Throwable t) {
             MekConfigCardUpgradesMod.LOGGER.error("Configuration card paste threw unexpectedly", t);
             player.sendSystemMessage(MekanismUtils.logFormat(EnumColor.RED,
-                  Component.literal("配置卡粘贴失败：内部错误（详见日志 mekccupgrades）")));
+                  Component.translatable("message.mekccupgrades.config_card.internal_error")));
             cir.setReturnValue(InteractionResult.sidedSuccess(false));
             cir.cancel();
         }
-    }
-
-    @Inject(method = "useOn", at = @At("RETURN"))
-    private void mekConfigCardUpgrades$logCardCopyResult(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
-        if (context.getPlayer() == null || context.getLevel().isClientSide || !context.getPlayer().isShiftKeyDown()) {
-            return;
-        }
-        ItemStack stack = context.getItemInHand();
-        ConfigCardUpgradeHelper.logCardState("copy result", stack);
     }
 }

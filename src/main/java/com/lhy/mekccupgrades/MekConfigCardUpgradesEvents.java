@@ -1,5 +1,6 @@
 package com.lhy.mekccupgrades;
 
+import com.lhy.mekccupgrades.compat.bg2.Bg2PasteScheduler;
 import com.lhy.mekccupgrades.item.CardSlotBagItem;
 import java.util.Collection;
 import mekanism.common.item.ItemConfigurationCard;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 public final class MekConfigCardUpgradesEvents {
@@ -22,6 +24,14 @@ public final class MekConfigCardUpgradesEvents {
     public static void init() {
         MinecraftForge.EVENT_BUS.addListener(MekConfigCardUpgradesEvents::onRightClickBlock);
         MinecraftForge.EVENT_BUS.addListener(MekConfigCardUpgradesEvents::onRightClickItem);
+        MinecraftForge.EVENT_BUS.addListener(MekConfigCardUpgradesEvents::onServerTickEnd);
+    }
+
+    private static void onServerTickEnd(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.getServer() == null) {
+            return;
+        }
+        Bg2PasteScheduler.onServerTickEnd(event.getServer());
     }
 
     private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {

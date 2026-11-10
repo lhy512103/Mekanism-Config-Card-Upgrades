@@ -31,7 +31,6 @@ public record TogglePasteModePacket(InteractionHand hand) {
                 return;
             }
             ConfigCardUpgradeHelper.PasteMode mode = ConfigCardUpgradeHelper.togglePasteMode(stack);
-            ConfigCardUpgradeHelper.logCardState("toggle mode", stack);
             player.sendSystemMessage(MekanismUtils.logFormat(mode.messageColor(), ConfigCardUpgradeHelper.getModeSwitchMessage(mode)));
         });
         context.setPacketHandled(true);

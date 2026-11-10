@@ -1,7 +1,107 @@
 {
   "key.categories.mekccupgrades": "Mek Config Card Upgrades",
   "key.mekccupgrades.batch_paste": "Batch paste configuration card",
+  "itemGroup.mekccupgrades": "Mek Config Card Upgrades",
   "item.mekccupgrades.card_slot_bag": "Card Slot Bag",
+  "message.mekccupgrades.card_slot_bag.ae_bound": "Card Slot Bag bound to wireless access point: %s, %s, %s",
+  "message.mekccupgrades.card_slot_bag.not_found": "Card Slot Bag not found",
+  "tooltip.mekccupgrades.card_slot_bag.ae_unbound": "Not bound to an AE2 wireless access point",
+  "tooltip.mekccupgrades.card_slot_bag.ae_bound": "Bound to AE2 wireless access point %s (%s, %s, %s)",
   "tooltip.mekccupgrades.card_slot_bag.insert_supported": "Insert all",
-  "tooltip.mekccupgrades.card_slot_bag.extract_all": "Extract all"
+  "tooltip.mekccupgrades.card_slot_bag.extract_all": "Extract all",
+
+  "mekccupgrades.paste_mode.precise": "Precise mode",
+  "mekccupgrades.paste_mode.fuzzy": "Fuzzy mode",
+  "mekccupgrades.paste_mode.clear": "Clear mode",
+  "mekccupgrades.paste_mode.factory": "Factory mode",
+
+  "message.mekccupgrades.mode_switched": "Configuration card switched to %s",
+
+  "message.mekccupgrades.generic_machine": "This machine",
+
+  "message.mekccupgrades.paste.no_access": "Paste failed: cannot access target",
+  "message.mekccupgrades.paste.no_data": "Paste failed: configuration card has no saved data",
+  "message.mekccupgrades.paste.no_upgrade_data": "Paste failed: configuration card has no saved upgrade data",
+  "message.mekccupgrades.paste.target_no_upgrades": "Paste failed: target does not support upgrades",
+  "message.mekccupgrades.paste.fuzzy_success": "Fuzzy paste successful",
+  "message.mekccupgrades.paste.no_config_card": "Paste failed: target does not support configuration cards",
+  "message.mekccupgrades.paste.invalid_data": "Paste failed: invalid configuration card data",
+  "message.mekccupgrades.paste.target_missing": "Paste failed: target block entity missing",
+  "message.mekccupgrades.paste.inventory_full": "Paste failed: not enough inventory space",
+  "message.mekccupgrades.paste.tile_no_upgrade": "Paste failed: %s does not support %s",
+  "message.mekccupgrades.paste.missing_upgrade": "Paste failed: missing %s",
+
+  "message.mekccupgrades.batch.no_card_data": "Batch paste failed: configuration card has no saved data",
+  "message.mekccupgrades.chain.no_card_data": "Linked paste failed: configuration card has no saved data",
+
+  "message.mekccupgrades.batch.none_clear": "Batch clear failed: no upgradable machines in range",
+  "message.mekccupgrades.batch.none_factory": "Batch factory upgrade failed: no compatible machines in range",
+  "message.mekccupgrades.batch.none_paste": "Batch paste failed: no compatible machines in range",
+  "message.mekccupgrades.chain.none_clear": "Linked clear failed: no upgradable machines in range",
+  "message.mekccupgrades.chain.none_factory": "Linked factory upgrade failed: no compatible machines in range",
+  "message.mekccupgrades.chain.none_paste": "Linked paste failed: no compatible machines in range",
+
+  "message.mekccupgrades.batch.stopped_clear": "Batch clear stopped at %s, %s, %s: %s",
+  "message.mekccupgrades.batch.stopped_factory": "Batch factory upgrade stopped at %s, %s, %s: %s",
+  "message.mekccupgrades.batch.stopped_paste": "Batch paste stopped at %s, %s, %s: %s",
+  "message.mekccupgrades.chain.stopped_clear": "Linked clear stopped at %s, %s, %s: %s",
+  "message.mekccupgrades.chain.stopped_factory": "Linked factory upgrade stopped at %s, %s, %s: %s",
+  "message.mekccupgrades.chain.stopped_paste": "Linked paste stopped at %s, %s, %s: %s",
+
+  "message.mekccupgrades.batch.done_clear": "Batch clear finished: processed %s machine(s)",
+  "message.mekccupgrades.batch.done_factory": "Batch factory upgrade finished: processed %s machine(s)",
+  "message.mekccupgrades.batch.done_paste": "Batch paste finished: processed %s machine(s)",
+  "message.mekccupgrades.chain.done_clear": "Linked clear finished: processed %s machine(s)",
+  "message.mekccupgrades.chain.done_factory": "Linked factory upgrade finished: processed %s machine(s)",
+  "message.mekccupgrades.chain.done_paste": "Linked paste finished: processed %s machine(s)",
+
+  "message.mekccupgrades.clear.target_no_upgrades": "Clear failed: target does not support upgrades",
+  "message.mekccupgrades.clear.no_upgrades": "Clear failed: no upgrades to remove",
+  "message.mekccupgrades.clear.success": "Clear mode succeeded",
+  "message.mekccupgrades.clear.inventory_full": "Clear failed: not enough inventory space",
+
+  "message.mekccupgrades.factory.success": "Factory mode upgrade succeeded",
+  "message.mekccupgrades.factory.no_tier_on_card": "Factory mode failed: configuration card has no saved factory tier",
+  "message.mekccupgrades.factory.target_not_compatible": "Factory mode failed: target is not a compatible factory",
+  "message.mekccupgrades.factory.target_tier_higher": "Factory mode failed: target factory tier is higher than on the card",
+  "message.mekccupgrades.factory.tile_missing_after": "Factory mode failed: block entity missing after upgrade",
+  "message.mekccupgrades.factory.final_tier_mismatch": "Factory mode failed: could not reach target factory tier",
+  "message.mekccupgrades.factory.no_standard_upgrade_attr": "Factory mode failed: target does not support standard tier installers",
+  "message.mekccupgrades.factory.cannot_apply_installer": "Factory mode failed: cannot apply %s",
+  "message.mekccupgrades.factory.in_use": "Factory mode failed: target is in use",
+  "message.mekccupgrades.factory.no_upgrade_export": "Factory mode failed: cannot export upgrade data from target",
+  "message.mekccupgrades.factory.not_upgradeable": "Factory mode failed: target cannot be upgraded",
+  "message.mekccupgrades.factory.missing_installer": "Factory mode failed: missing %s",
+  "message.mekccupgrades.factory.extra_tier_unsupported": "Factory mode failed: unsupported extended factory tier: %s",
+  "message.mekccupgrades.factory.extra_not_supported": "Factory mode failed: target does not support extended factory upgrades",
+  "message.mekccupgrades.factory.extra_no_path": "Factory mode failed: no extended factory upgrade path from current tier",
+  "message.mekccupgrades.factory.extra_no_extra_installer": "Factory mode failed: target does not support extended tier installers",
+  "message.mekccupgrades.factory.recipe_family_unknown": "Factory mode failed: recipe-type factory family not recognized",
+  "message.mekccupgrades.factory.recipe_tier_unsupported": "Factory mode failed: unsupported target tier: %s",
+  "message.mekccupgrades.factory.recipe_wrong_family": "Factory mode failed: target belongs to a different factory family",
+  "message.mekccupgrades.factory.recipe_step_tier_bad": "Factory mode failed: unsupported recipe factory tier: %s",
+  "message.mekccupgrades.factory.recipe_block_missing": "Factory mode failed: target factory block not found: %s",
+  "message.mekccupgrades.factory.recipe_missing_ingots": "Factory mode failed: missing factory upgrade materials (ingots)",
+  "message.mekccupgrades.factory.recipe_missing_circuits": "Factory mode failed: missing factory upgrade materials (circuits)",
+  "message.mekccupgrades.factory.recipe_missing_alloys": "Factory mode failed: missing factory upgrade materials (alloys)",
+  "message.mekccupgrades.factory.recipe_no_machine": "Factory mode failed: target machine missing",
+  "message.mekccupgrades.factory.recipe_no_tier_upgrade": "Factory mode failed: target does not support factory tier upgrades",
+
+  "message.mekccupgrades.factory.installer_label": "%s factory installer",
+
+  "message.mekccupgrades.fuzzy.skipped_line": "Skipped incompatible upgrades: %s does not support %s",
+
+  "message.mekccupgrades.ae.order_opened": "Opened ME crafting request for %s",
+  "message.mekccupgrades.ae.missing_bind_suffix": "%s (Bind the Card Slot Bag to a wireless access point to pull from ME or request crafts.)",
+  "message.mekccupgrades.ae.no_pattern_suffix": "%s (No matching pattern in ME or no reachable wireless terminal on the network.)",
+
+  "message.mekccupgrades.fill_upgrades.success": "Inserted all supported upgrades",
+
+  "message.mekccupgrades.config_card.internal_error": "Configuration card paste failed: internal error (see logs: mekccupgrades)",
+
+  "message.mekccupgrades.client.batch_action_clear": "Batch clear",
+  "message.mekccupgrades.client.batch_action_factory": "Batch factory upgrade",
+  "message.mekccupgrades.client.batch_action_paste": "Batch paste",
+  "message.mekccupgrades.client.batch_first_corner": "%s — first corner set: %s, %s, %s",
+  "message.mekccupgrades.client.batch_selection_cleared": "Batch paste selection cleared"
 }

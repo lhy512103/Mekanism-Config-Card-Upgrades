@@ -167,10 +167,16 @@ public final class MekConfigCardUpgradesClient {
             if (hitResult instanceof BlockHitResult blockHitResult && hitResult.getType() == HitResult.Type.BLOCK && ConfigCardUpgradeHelper.canUseBatchMode(held)) {
                 if (firstCorner == null) {
                     firstCorner = blockHitResult.getBlockPos().immutable();
-                    String action = ConfigCardUpgradeHelper.isClearMode(held) ? "批量清除"
-                          : ConfigCardUpgradeHelper.isFactoryMode(held) ? "批量工厂升级"
-                          : "批量粘贴";
-                    minecraft.player.sendSystemMessage(Component.literal(action + "已选择第一点：" + firstCorner.getX() + ", " + firstCorner.getY() + ", " + firstCorner.getZ()));
+                    Component actionLabel = ConfigCardUpgradeHelper.isClearMode(held)
+                          ? Component.translatable("message.mekccupgrades.client.batch_action_clear")
+                          : ConfigCardUpgradeHelper.isFactoryMode(held)
+                          ? Component.translatable("message.mekccupgrades.client.batch_action_factory")
+                          : Component.translatable("message.mekccupgrades.client.batch_action_paste");
+                    minecraft.player.sendSystemMessage(Component.translatable("message.mekccupgrades.client.batch_first_corner",
+                          actionLabel,
+                          firstCorner.getX(),
+                          firstCorner.getY(),
+                          firstCorner.getZ()));
                 } else {
                     Direction face = blockHitResult.getDirection() == null ? Direction.UP : blockHitResult.getDirection();
                     ModNetwork.CHANNEL.sendToServer(new BatchPastePacket(firstCorner, blockHitResult.getBlockPos().immutable(), face, hand));
@@ -178,7 +184,7 @@ public final class MekConfigCardUpgradesClient {
                 }
             } else if (firstCorner != null) {
                 firstCorner = null;
-                minecraft.player.sendSystemMessage(Component.literal("已清除当前批量粘贴选区"));
+                minecraft.player.sendSystemMessage(Component.translatable("message.mekccupgrades.client.batch_selection_cleared"));
             }
             return;
         }

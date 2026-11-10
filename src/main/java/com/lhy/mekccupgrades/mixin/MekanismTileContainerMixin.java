@@ -58,8 +58,9 @@ public abstract class MekanismTileContainerMixin extends MekanismContainer imple
         }
         mekccupgrades$bagLocation = bagLocation;
         ItemStackHandler handler = CardSlotBagItem.readHandler(bagStack);
+        var listener = (mekanism.api.IContentsListener) () -> mekccupgrades$saveBagWindow(inv.player);
         for (int i = 0; i < CardSlotBagItem.BAG_SIZE; i++) {
-            BagWindowInventorySlot backingSlot = new BagWindowInventorySlot(handler.getStackInSlot(i), null);
+            BagWindowInventorySlot backingSlot = new BagWindowInventorySlot(handler.getStackInSlot(i), listener);
             mekccupgrades$backingBagSlots.add(backingSlot);
             VirtualInventoryContainerSlot containerSlot = backingSlot.createContainerSlot();
             mekccupgrades$bagSlots.add(containerSlot);

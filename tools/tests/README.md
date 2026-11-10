@@ -45,3 +45,11 @@ pwsh -File tools/tests/run-limits-contract.ps1
 ```
 
 This separately compiles the real `OperationLimits` class and checks ten cases, including reversed corners, negative coordinates, volume/edge limits and integer-extreme coordinates. It does not test player permissions, loaded chunks, packet handling or server tick timings.
+
+## Optional-mod release signatures
+
+```powershell
+pwsh -File tools/tests/check-compat-signatures.ps1 -Javap "$env:JAVA_HOME/bin/javap.exe" -Download
+```
+
+`compat-artifacts.json` pins exact Minecraft 1.20.1 Forge release URLs and SHA-1 values; `-Download` is opt-in and files stay under ignored `build/compat-audit`. The script checks 28 selected signatures in seven actual published JARs using `javap`, without loading their classes. A second run can omit `-Download`. The recorded MoreMachine release is beta. Evolved's registry check is intentionally narrower than a tier-upgrade behavior test. This does not install mods or verify Mixin application/gameplay; see `docs/dependency-audit.md` for the tested scope and upstream JEI pin rationale.

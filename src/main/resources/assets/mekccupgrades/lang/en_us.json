@@ -65,6 +65,7 @@
   "message.mekccupgrades.factory.success": "Factory mode upgrade succeeded",
   "message.mekccupgrades.factory.no_tier_on_card": "Factory mode failed: configuration card has no saved factory tier",
   "message.mekccupgrades.factory.target_not_compatible": "Factory mode failed: target is not a compatible factory",
+  "message.mekccupgrades.factory.partial_failure": "Factory upgrade partially applied: %s",
   "message.mekccupgrades.factory.target_tier_higher": "Factory mode failed: target factory tier is higher than on the card",
   "message.mekccupgrades.factory.tile_missing_after": "Factory mode failed: block entity missing after upgrade",
   "message.mekccupgrades.factory.final_tier_mismatch": "Factory mode failed: could not reach target factory tier",

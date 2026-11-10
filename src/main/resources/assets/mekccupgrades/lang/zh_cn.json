@@ -65,6 +65,7 @@
   "message.mekccupgrades.factory.success": "工厂模式升级成功",
   "message.mekccupgrades.factory.no_tier_on_card": "工厂模式失败，配置卡没有保存工厂等级",
   "message.mekccupgrades.factory.target_not_compatible": "工厂模式失败，目标不被识别为兼容工厂",
+  "message.mekccupgrades.factory.partial_failure": "工厂已部分升级，后续操作失败：%s",
   "message.mekccupgrades.factory.target_tier_higher": "工厂模式失败，目标工厂等级高于配置卡记录",
   "message.mekccupgrades.factory.tile_missing_after": "工厂模式失败，升级后的机器不存在",
   "message.mekccupgrades.factory.final_tier_mismatch": "工厂模式失败，未能升级到目标工厂等级",

@@ -65,6 +65,7 @@
   "message.mekccupgrades.factory.success": "工場モードのアップグレードに成功しました",
   "message.mekccupgrades.factory.no_tier_on_card": "工場モード失敗：設定カードに工場ティアがありません",
   "message.mekccupgrades.factory.target_not_compatible": "工場モード失敗：対象は対応する工場ではありません",
+  "message.mekccupgrades.factory.partial_failure": "工場は一部アップグレードされましたが、後続処理に失敗しました：%s",
   "message.mekccupgrades.factory.target_tier_higher": "工場モード失敗：対象のティアがカードより高いです",
   "message.mekccupgrades.factory.tile_missing_after": "工場モード失敗：アップグレード後に機械がありません",
   "message.mekccupgrades.factory.final_tier_mismatch": "工場モード失敗：目標ティアに到達できませんでした",

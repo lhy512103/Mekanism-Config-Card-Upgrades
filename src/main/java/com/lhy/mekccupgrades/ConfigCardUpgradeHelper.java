@@ -61,12 +61,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
@@ -394,11 +397,30 @@ public final class ConfigCardUpgradeHelper {
         if (storedId == null || targetId == null) {
             return false;
         }
-        return normalizeMachineFamilyPath(storedId.getPath()).equals(normalizeMachineFamilyPath(targetId.getPath()));
+        return storedId.getNamespace().equals(targetId.getNamespace())
+              && normalizeMachineFamilyPath(storedId.getPath()).equals(normalizeMachineFamilyPath(targetId.getPath()));
     }
 
     @Nullable
     public static Component pasteCardToTarget(Player player, BlockEntity tile, Direction side, ItemStack stack, boolean sendSuccessMessage) {
+        BlockState initialState = tile.getBlockState();
+        Component failure;
+        try {
+            failure = pasteCardToTargetUnchecked(player, tile, side, stack, sendSuccessMessage);
+        } catch (RuntimeException exception) {
+            MekConfigCardUpgradesMod.LOGGER.error("Configuration card operation failed at {}", tile.getBlockPos(), exception);
+            failure = Component.translatable("message.mekccupgrades.config_card.internal_error");
+        }
+        if (failure != null && !isFactoryMode(stack) && tile.getLevel() == player.level()
+              && player.level().hasChunkAt(tile.getBlockPos())
+              && (player.level().getBlockState(tile.getBlockPos()) != initialState || player.level().getBlockEntity(tile.getBlockPos()) != tile)) {
+            return Component.translatable("message.mekccupgrades.factory.partial_failure", failure);
+        }
+        return failure;
+    }
+
+    @Nullable
+    private static Component pasteCardToTargetUnchecked(Player player, BlockEntity tile, Direction side, ItemStack stack, boolean sendSuccessMessage) {
         if (!OperationGuard.canUseTarget(player, tile, false)) {
             return Component.translatable("message.mekccupgrades.paste.no_access");
         }
@@ -453,6 +475,12 @@ public final class ConfigCardUpgradeHelper {
             // Precise mode should only apply factory tier for compatible machine families.
             if (!compatibleBeforeFactory) {
                 return MekanismLang.CONFIG_CARD_UNEQUAL.translate();
+            }
+            if (hasUpgradeData(data) && getStoredExtraFactoryTier(data) == null && !canBridgeToRecipeFactory(tile, data)) {
+                Component materialFailure = validateUpgradeMaterialsBeforeFactory(player, tile, data);
+                if (materialFailure != null) {
+                    return materialFailure;
+                }
             }
             Component factoryFailure = applyFactoryTierToTarget(player, tile, stack, false);
             if (factoryFailure != null) {
@@ -1006,6 +1034,24 @@ public final class ConfigCardUpgradeHelper {
 
     @Nullable
     private static Component applyFactoryTierToTarget(Player player, BlockEntity tile, ItemStack stack, boolean sendSuccessMessage) {
+        Level level = player.level();
+        BlockPos pos = tile.getBlockPos();
+        BlockState initialState = level.getBlockState(pos);
+        Component failure;
+        try {
+            failure = applyFactoryTierToTargetUnchecked(player, tile, stack, sendSuccessMessage);
+        } catch (RuntimeException exception) {
+            MekConfigCardUpgradesMod.LOGGER.error("Factory upgrade failed at {}", pos, exception);
+            failure = Component.translatable("message.mekccupgrades.config_card.internal_error");
+        }
+        if (failure != null && (level.getBlockState(pos) != initialState || level.getBlockEntity(pos) != tile)) {
+            return Component.translatable("message.mekccupgrades.factory.partial_failure", failure);
+        }
+        return failure;
+    }
+
+    @Nullable
+    private static Component applyFactoryTierToTargetUnchecked(Player player, BlockEntity tile, ItemStack stack, boolean sendSuccessMessage) {
         CompoundTag data = ItemDataUtils.getCompound(stack, NBTConstants.DATA);
         String extraTier = getStoredExtraFactoryTier(data);
         if (extraTier != null) {
@@ -1084,58 +1130,79 @@ public final class ConfigCardUpgradeHelper {
         return null;
     }
 
+    /** Materials only: tier changes can alter supported upgrades and return-slot capacity. */
+    @Nullable
+    private static Component validateUpgradeMaterialsBeforeFactory(Player player, BlockEntity tile, CompoundTag data) {
+        if (player.getAbilities().instabuild) {
+            return null;
+        }
+        TileComponentUpgrade component = tile instanceof IUpgradeTile upgradeTile && upgradeTile.supportsUpgrades()
+              ? upgradeTile.getComponent() : null;
+        BlockEntity boundWap = CardSlotBagItem.getFirstBoundWirelessAccessPoint(player);
+        for (Map.Entry<Upgrade, Integer> entry : getStoredUpgrades(data).entrySet()) {
+            int installed = component == null ? 0 : component.getUpgrades(entry.getKey());
+            int needed = entry.getValue() - installed;
+            if (needed > 0) {
+                ItemStack request = UpgradeUtils.getStack(entry.getKey(), needed);
+                if (Ae2MaterialBridge.countAccessible(player.getInventory(), request, boundWap) < needed) {
+                    return openCraftRequestOrMissing(player, boundWap, request,
+                          Component.translatable("message.mekccupgrades.paste.missing_upgrade", request.getHoverName()));
+                }
+            }
+        }
+        // This is a preflight, not a reservation: applyStoredUpgrades still checks actual extraction after upgrading.
+        return null;
+    }
+
     @Nullable
     private static Component applyTierInstallerStep(Player player, BlockPos pos, BaseTier toTier) {
         Level level = player.level();
         BlockState state = level.getBlockState(pos);
-        var upgradeableBlock = Attribute.get(state.getBlock(), AttributeUpgradeable.class);
-        if (upgradeableBlock == null) {
+        if (Attribute.get(state.getBlock(), AttributeUpgradeable.class) == null) {
             return Component.translatable("message.mekccupgrades.factory.no_standard_upgrade_attr");
         }
-        BaseTier fromTier = isStandardFactory(state) ? Attribute.getBaseTier(state.getBlock()) : null;
-        BlockState upgradeState = upgradeableBlock.upgradeResult(state, toTier);
-        if (state == upgradeState) {
-            return Component.translatable("message.mekccupgrades.factory.cannot_apply_installer", installerLabel(toTier));
-        }
+        BaseTier fromTier = Attribute.getBaseTier(state.getBlock());
         BlockEntity tile = WorldUtils.getTileEntity(level, pos);
-        if (!(tile instanceof ITierUpgradable tierUpgradable)) {
+        if (!(tile instanceof ITierUpgradable)) {
             return Component.translatable("message.mekccupgrades.factory.no_standard_upgrade_attr");
         }
         if (tile instanceof TileEntityMekanism tileMek && !tileMek.playersUsing.isEmpty()) {
             return Component.translatable("message.mekccupgrades.factory.in_use");
         }
-        IUpgradeData upgradeData = tierUpgradable.getUpgradeData();
-        if (upgradeData == null) {
-            return tierUpgradable.canBeUpgraded() ? Component.translatable("message.mekccupgrades.factory.no_upgrade_export") : Component.translatable("message.mekccupgrades.factory.not_upgradeable");
+        ItemStack selected = findTierInstaller(player, fromTier, toTier);
+        ItemStack request = selected.isEmpty() ? resolveStandardTierInstallerRequest(toTier) : selected.copyWithCount(1);
+        if (!(request.getItem() instanceof ItemTierInstaller installer)
+              || installer.getFromTier() != fromTier || installer.getToTier() != toTier) {
+            return Component.translatable("message.mekccupgrades.factory.cannot_apply_installer", installerLabel(toTier));
         }
+        request = request.copyWithCount(1);
         BlockEntity boundWap = CardSlotBagItem.getFirstBoundWirelessAccessPoint(player);
-        if (!player.isCreative() && !hasTierInstaller(player, fromTier, toTier, boundWap)) {
-            ItemStack request = resolveStandardTierInstallerRequest(toTier);
-            if (!request.isEmpty()) {
-                return openCraftRequestOrMissing(player, boundWap, request, Component.translatable("message.mekccupgrades.factory.missing_installer", installerLabel(toTier)));
-            }
-            return openCraftRequestForFirstMatching(player, boundWap,
-                  candidate -> candidate.getItem() instanceof ItemTierInstaller installer
-                        && installer.getFromTier() == fromTier
-                        && installer.getToTier() == toTier,
-                  1,
+        boolean reserved = !player.isCreative();
+        if (reserved && !Ae2MaterialBridge.consumeAccessible(player, request, 1, boundWap)) {
+            return openCraftRequestOrMissing(player, boundWap, request,
                   Component.translatable("message.mekccupgrades.factory.missing_installer", installerLabel(toTier)));
         }
-        level.setBlockAndUpdate(pos, upgradeState);
-        TileEntityMekanism upgradedTile = WorldUtils.getTileEntity(TileEntityMekanism.class, level, pos);
-        if (upgradedTile == null) {
-            return Component.translatable("message.mekccupgrades.factory.tile_missing_after");
+        try {
+            // Mekanism owns export/restore, facing, GUI-use checks, synchronization and temporary-stack consumption.
+            ItemStack installerStack = request.copy();
+            UseOnContext context = new UseOnContext(level, player, InteractionHand.MAIN_HAND, installerStack,
+                  new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+            installer.useOn(context);
+            BlockEntity upgradedTile = WorldUtils.getTileEntity(level, pos);
+            if (upgradedTile == null) {
+                return Component.translatable("message.mekccupgrades.factory.tile_missing_after");
+            }
+            if (getCurrentStandardFactoryTier(level.getBlockState(pos)) != toTier) {
+                return Component.translatable("message.mekccupgrades.factory.cannot_apply_installer", installerLabel(toTier));
+            }
+            return null;
+        } finally {
+            // Refund only a true no-op. A replacement/partial upgrade keeps its paid installer even if native useOn throws.
+            // Never restore old block-entity NBT onto a possibly different block type.
+            if (reserved && level.getBlockState(pos) == state && level.getBlockEntity(pos) == tile) {
+                Ae2MaterialBridge.refund(player, request);
+            }
         }
-        if (tile instanceof ITileDirectional directional && directional.isDirectional()) {
-            upgradedTile.setFacing(directional.getDirection());
-        }
-        upgradedTile.parseUpgradeData(upgradeData);
-        upgradedTile.sendUpdatePacket();
-        upgradedTile.setChanged();
-        if (!player.isCreative() && !consumeTierInstaller(player, fromTier, toTier, boundWap)) {
-            return Component.translatable("message.mekccupgrades.factory.missing_installer", installerLabel(toTier));
-        }
-        return null;
     }
 
     @Nullable
@@ -1268,32 +1335,40 @@ public final class ConfigCardUpgradeHelper {
         if (upgradeData == null) {
             return tierUpgradable.canBeUpgraded() ? Component.translatable("message.mekccupgrades.factory.no_upgrade_export") : Component.translatable("message.mekccupgrades.factory.not_upgradeable");
         }
+        ItemStack selected = findExtraTierInstaller(player, fromTier, toTier);
+        ItemStack request = selected.isEmpty() ? resolveExtraTierInstallerRequest(toTier) : selected.copyWithCount(1);
+        if (request.isEmpty() || !matchesExtraTierInstaller(request, fromTier, toTier)) {
+            return Component.translatable("message.mekccupgrades.factory.extra_no_extra_installer");
+        }
+        request = request.copyWithCount(1);
         BlockEntity boundWap = CardSlotBagItem.getFirstBoundWirelessAccessPoint(player);
-        if (!player.isCreative() && !hasExtraTierInstaller(player, fromTier, toTier, boundWap)) {
-            ItemStack request = resolveExtraTierInstallerRequest(toTier);
-            if (!request.isEmpty()) {
-                return openCraftRequestOrMissing(player, boundWap, request, Component.translatable("message.mekccupgrades.factory.missing_installer", installerLabel(toTier)));
-            }
-            return openCraftRequestForFirstMatching(player, boundWap,
-                  candidate -> matchesExtraTierInstaller(candidate, fromTier, toTier),
-                  1,
+        boolean reserved = !player.isCreative();
+        if (reserved && !Ae2MaterialBridge.consumeAccessible(player, request, 1, boundWap)) {
+            return openCraftRequestOrMissing(player, boundWap, request,
                   Component.translatable("message.mekccupgrades.factory.missing_installer", installerLabel(toTier)));
         }
-        level.setBlockAndUpdate(pos, upgradeState);
-        TileEntityMekanism upgradedTile = WorldUtils.getTileEntity(TileEntityMekanism.class, level, pos);
-        if (upgradedTile == null) {
-            return Component.translatable("message.mekccupgrades.factory.tile_missing_after");
+        try {
+            level.setBlockAndUpdate(pos, upgradeState);
+            TileEntityMekanism upgradedTile = WorldUtils.getTileEntity(TileEntityMekanism.class, level, pos);
+            if (upgradedTile == null) {
+                return Component.translatable("message.mekccupgrades.factory.tile_missing_after");
+            }
+            if (tile instanceof ITileDirectional directional && directional.isDirectional()) {
+                upgradedTile.setFacing(directional.getDirection());
+            }
+            upgradedTile.parseUpgradeData(upgradeData);
+            upgradedTile.sendUpdatePacket();
+            upgradedTile.setChanged();
+            if (!toTier.equals(getCurrentExtraFactoryTierSerialized(upgradedTile))) {
+                return Component.translatable("message.mekccupgrades.factory.final_tier_mismatch");
+            }
+            return null;
+        } finally {
+            // An unchanged target did not spend the reserved installer; changed targets must not upgrade for free.
+            if (reserved && level.getBlockState(pos) == state && level.getBlockEntity(pos) == tile) {
+                Ae2MaterialBridge.refund(player, request);
+            }
         }
-        if (tile instanceof ITileDirectional directional && directional.isDirectional()) {
-            upgradedTile.setFacing(directional.getDirection());
-        }
-        upgradedTile.parseUpgradeData(upgradeData);
-        upgradedTile.sendUpdatePacket();
-        upgradedTile.setChanged();
-        if (!player.isCreative() && !consumeExtraTierInstaller(player, fromTier, toTier, boundWap)) {
-            return Component.translatable("message.mekccupgrades.factory.missing_installer", installerLabel(toTier));
-        }
-        return null;
     }
 
     private static ItemStack findTierInstaller(Player player, @Nullable BaseTier fromTier, BaseTier toTier) {
@@ -1316,66 +1391,6 @@ public final class ConfigCardUpgradeHelper {
             }
         }
         return ItemStack.EMPTY;
-    }
-
-    private static boolean hasTierInstaller(Player player, @Nullable BaseTier fromTier, BaseTier toTier, @Nullable BlockEntity boundWap) {
-        if (!findTierInstaller(player, fromTier, toTier).isEmpty()) {
-            return true;
-        }
-        ItemStack request = resolveStandardTierInstallerRequest(toTier);
-        if (!request.isEmpty()) {
-            return Ae2MaterialBridge.countAccessible(player.getInventory(), request, boundWap) >= 1;
-        }
-        Predicate<ItemStack> matcher = candidate -> candidate.getItem() instanceof ItemTierInstaller installer
-              && installer.getFromTier() == fromTier && installer.getToTier() == toTier;
-        return Ae2MaterialBridge.countAccessibleMatching(player.getInventory(), matcher, boundWap) >= 1;
-    }
-
-    private static boolean consumeTierInstaller(Player player, @Nullable BaseTier fromTier, BaseTier toTier, @Nullable BlockEntity boundWap) {
-        ItemStack installer = findTierInstaller(player, fromTier, toTier);
-        if (!installer.isEmpty()) {
-            installer.shrink(1);
-            player.getInventory().setChanged();
-            return true;
-        }
-        ItemStack request = resolveStandardTierInstallerRequest(toTier);
-        if (!request.isEmpty()) {
-            return Ae2MaterialBridge.consumeAccessible(player, request, 1, boundWap);
-        }
-        Predicate<ItemStack> matcher = candidate -> candidate.getItem() instanceof ItemTierInstaller itemTierInstaller
-              && itemTierInstaller.getFromTier() == fromTier
-              && itemTierInstaller.getToTier() == toTier;
-        return Ae2MaterialBridge.consumeAccessibleMatching(player, matcher, 1, boundWap);
-    }
-
-    private static boolean hasExtraTierInstaller(Player player, @Nullable String fromTier, String toTier, @Nullable BlockEntity boundWap) {
-        if (!findExtraTierInstaller(player, fromTier, toTier).isEmpty()) {
-            return true;
-        }
-        ItemStack request = resolveExtraTierInstallerRequest(toTier);
-        if (!request.isEmpty()) {
-            return Ae2MaterialBridge.countAccessible(player.getInventory(), request, boundWap) >= 1;
-        }
-        return Ae2MaterialBridge.countAccessibleMatching(player.getInventory(),
-              candidate -> matchesExtraTierInstaller(candidate, fromTier, toTier),
-              boundWap) >= 1;
-    }
-
-    private static boolean consumeExtraTierInstaller(Player player, @Nullable String fromTier, String toTier, @Nullable BlockEntity boundWap) {
-        ItemStack installer = findExtraTierInstaller(player, fromTier, toTier);
-        if (!installer.isEmpty()) {
-            installer.shrink(1);
-            player.getInventory().setChanged();
-            return true;
-        }
-        ItemStack request = resolveExtraTierInstallerRequest(toTier);
-        if (!request.isEmpty()) {
-            return Ae2MaterialBridge.consumeAccessible(player, request, 1, boundWap);
-        }
-        return Ae2MaterialBridge.consumeAccessibleMatching(player,
-              candidate -> matchesExtraTierInstaller(candidate, fromTier, toTier),
-              1,
-              boundWap);
     }
 
     private static Component installerLabel(BaseTier toTier) {
@@ -1497,7 +1512,9 @@ public final class ConfigCardUpgradeHelper {
             return Component.translatable("message.mekccupgrades.factory.recipe_block_missing", targetBlockId);
         }
         IUpgradeData upgradeData = tierUpgradable.getUpgradeData();
-        CompoundTag tileTag = upgradeData == null ? tile.saveWithFullMetadata() : null;
+        if (upgradeData == null) {
+            return Component.translatable("message.mekccupgrades.factory.no_upgrade_export");
+        }
         if (!player.isCreative()) {
             InventorySimulation inventory = new InventorySimulation(player.getInventory());
             if (!inventory.removeMatching(materials.ingotMatcher(), 2)) {
@@ -1512,29 +1529,47 @@ public final class ConfigCardUpgradeHelper {
                 return openCraftRequestForFirstMatching(player, CardSlotBagItem.getFirstBoundWirelessAccessPoint(player), materials.alloyMatcher(),
                       4, Component.translatable("message.mekccupgrades.factory.recipe_missing_alloys"));
             }
-            removeMatchingItems(player.getInventory(), materials.ingotMatcher(), 2);
-            removeMatchingItems(player.getInventory(), materials.circuitMatcher(), 2);
-            removeMatchingItems(player.getInventory(), materials.alloyMatcher(), 4);
-            player.getInventory().setChanged();
         }
-        BlockState state = tile.getBlockState();
-        BlockState targetState = copySharedState(targetBlock.defaultBlockState(), state);
-        level.setBlockAndUpdate(pos, targetState);
-        TileEntityMekanism upgradedTile = WorldUtils.getTileEntity(TileEntityMekanism.class, level, pos);
-        if (upgradedTile == null) {
-            return Component.translatable("message.mekccupgrades.factory.tile_missing_after");
-        }
-        if (tile instanceof ITileDirectional directional && directional.isDirectional()) {
-            upgradedTile.setFacing(directional.getDirection());
-        }
-        if (upgradeData != null) {
+        BlockState state = level.getBlockState(pos);
+        List<ItemStack> receipts = new ArrayList<>();
+        boolean replacementAttempted = false;
+        try {
+            if (!player.isCreative()) {
+                if (!reserveLocalMaterials(player, materials.ingotMatcher(), 2, receipts)) {
+                    return Component.translatable("message.mekccupgrades.factory.recipe_missing_ingots");
+                }
+                if (!reserveLocalMaterials(player, materials.circuitMatcher(), 2, receipts)) {
+                    return Component.translatable("message.mekccupgrades.factory.recipe_missing_circuits");
+                }
+                if (!reserveLocalMaterials(player, materials.alloyMatcher(), 4, receipts)) {
+                    return Component.translatable("message.mekccupgrades.factory.recipe_missing_alloys");
+                }
+            }
+            BlockState targetState = copySharedState(targetBlock.defaultBlockState(), state);
+            replacementAttempted = true;
+            level.setBlockAndUpdate(pos, targetState);
+            TileEntityMekanism upgradedTile = WorldUtils.getTileEntity(TileEntityMekanism.class, level, pos);
+            if (upgradedTile == null) {
+                return Component.translatable("message.mekccupgrades.factory.tile_missing_after");
+            }
+            if (tile instanceof ITileDirectional directional && directional.isDirectional()) {
+                upgradedTile.setFacing(directional.getDirection());
+            }
             upgradedTile.parseUpgradeData(upgradeData);
-        } else if (tileTag != null) {
-            upgradedTile.load(tileTag);
+            upgradedTile.sendUpdatePacket();
+            upgradedTile.setChanged();
+            if (!toTierName.equals(currentRecipeFactoryTierName(upgradedTile))) {
+                return Component.translatable("message.mekccupgrades.factory.final_tier_mismatch");
+            }
+            return null;
+        } finally {
+            // Refund actual item/NBT receipts on failed reservation or a true no-op, never after a partial replacement.
+            if (!replacementAttempted || (level.getBlockState(pos) == state && level.getBlockEntity(pos) == tile)) {
+                for (ItemStack receipt : receipts) {
+                    Ae2MaterialBridge.refund(player, receipt);
+                }
+            }
         }
-        upgradedTile.sendUpdatePacket();
-        upgradedTile.setChanged();
-        return null;
     }
 
     private static boolean canBridgeStandardFactoryToExtra(BlockEntity tile) {
@@ -2097,8 +2132,24 @@ public final class ConfigCardUpgradeHelper {
         }
     }
 
-    private static void removeMatchingItems(Inventory inventory, Predicate<ItemStack> matcher, int amount) {
-        Ae2MaterialBridge.removeMatchingPreferred(inventory, matcher, amount);
+    private static boolean reserveLocalMaterials(Player player, Predicate<ItemStack> matcher, int amount, List<ItemStack> receipts) {
+        InventorySimulation snapshot = new InventorySimulation(player.getInventory());
+        int remaining = amount;
+        for (ItemStack candidate : snapshot.slots) {
+            if (remaining <= 0) {
+                break;
+            }
+            if (candidate.isEmpty() || !matcher.test(candidate)) {
+                continue;
+            }
+            int requested = Math.min(remaining, candidate.getCount());
+            int extracted = Ae2MaterialBridge.extractAccessible(player, candidate.copyWithCount(requested), requested, null);
+            if (extracted > 0) {
+                receipts.add(candidate.copyWithCount(extracted));
+                remaining -= extracted;
+            }
+        }
+        return remaining == 0;
     }
 
     private static BlockState copySharedState(BlockState targetState, BlockState sourceState) {

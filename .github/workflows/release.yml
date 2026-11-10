@@ -1,0 +1,55 @@
+name: Tag Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to build (for example v1.5.0)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: tag-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify an existing version tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          python3 -c 'import sys; sys.path.insert(0,".github/scripts"); from release import version; import os; version(os.environ["TAG"])'
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+      - name: Build release JAR
+        run: bash ./gradlew build --console=plain
+      - name: Create or update GitHub Release with JAR and version notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: python3 .github/scripts/release.py github --tag "$TAG"
+  curseforge:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/curseforge.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}

@@ -1,0 +1,51 @@
+name: Sync Release to CurseForge
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      CURSEFORGE_TOKEN:
+        required: true
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing GitHub Release tag; a valid main JAR is mandatory'
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: curseforge-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.event_name != 'release' || github.event.release.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Use trusted default-branch automation, not arbitrary code attached to an old release.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Require configured upload token
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: test -n "$CURSEFORGE_TOKEN"
+      - name: Validate Release JAR, then publish or update CurseForge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: python3 .github/scripts/release.py curseforge --tag "$TAG"
+      - name: Preserve publication recovery receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curseforge-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/publication/curseforge-publication*.json
+          if-no-files-found: ignore

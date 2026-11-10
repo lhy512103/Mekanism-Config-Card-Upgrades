@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test release safety checks
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+      - name: Build and compile inventory regression assertions
+        run: bash ./gradlew -I tools/tests/verification.init.gradle build compileBagRegression --console=plain
+      - name: Material and selection contract tests
+        shell: pwsh
+        run: |
+          ./tools/tests/run-ae2-bridge-contract.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tools/tests/run-limits-contract.ps1
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-jars
+          path: build/verification/libs/*.jar
+          if-no-files-found: error

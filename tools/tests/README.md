@@ -29,3 +29,19 @@ These are **production bridge contract tests with fake dependencies**, not Minec
 The helper's reservation, upgrade installation/removal, exception compensation, and output-slot draining are **not** exercised here. Those require separate tests and an eventual Forge runtime with the exact Mekanism dependency present; a successful contract run must not be described as a game integration pass.
 
 Initial verification: Java 21.0.11 with `--release 17`, 15/15 scenarios passed. The runner prints the production source hash for each actual run; rerun after production edits.
+
+## Reproducible isolated build
+
+```powershell
+.\gradlew.bat -I tools/tests/verification.init.gradle build compileBagRegression --console=plain
+```
+
+This writes artifacts to `build/verification` instead of sharing the IDE's normal build directory. `compileBagRegression` compiles the bag integration assertions against the actual dependency classpath; it does **not** execute them or start a game. A normal Gradle `test NO-SOURCE` result is not a passing gameplay test.
+
+## Batch-coordinate boundaries
+
+```powershell
+pwsh -File tools/tests/run-limits-contract.ps1
+```
+
+This separately compiles the real `OperationLimits` class and checks ten cases, including reversed corners, negative coordinates, volume/edge limits and integer-extreme coordinates. It does not test player permissions, loaded chunks, packet handling or server tick timings.

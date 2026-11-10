@@ -1,0 +1,13 @@
+allprojects {
+    layout.buildDirectory.set(file('build/verification'))
+    afterEvaluate {
+        tasks.register('compileBagRegression', JavaCompile) {
+            dependsOn tasks.named('compileJava')
+            source project.file('tests/bag-inventory/BagInventoryRegression.java')
+            classpath = sourceSets.main.output + sourceSets.main.compileClasspath
+            destinationDirectory.set(layout.buildDirectory.dir('classes/bagRegression'))
+            options.encoding = 'UTF-8'
+            options.release = 17
+        }
+    }
+}

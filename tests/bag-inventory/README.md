@@ -1,6 +1,6 @@
 # 袋子库存回归检查
 
-`BagInventoryRegression.java` 是独立的运行时断言入口，不加入生产 source set，不修改构建配置。它依赖已经注册完成的 Forge 1.20.1 / Mekanism 10.4.16.80 环境；由测试运行器调用 `BagInventoryRegression.run(player)`。传入专用测试玩家：主背包为空、无副手/Curios 袋子。不要在真实玩家存档运行。此次只提供断言源码，未编译或执行它。
+`BagInventoryRegression.java` 是独立的运行时断言入口，不加入生产 source set，不修改构建配置。它依赖已经注册完成的 Forge 1.20.1 / Mekanism 10.4.16.80 环境；由测试运行器调用 `BagInventoryRegression.run(player)`。传入专用测试玩家：主背包为空、无副手/Curios 袋子。不要在真实玩家存档运行。断言已通过目标 Forge/Mekanism 编译类路径的编译检查，但尚未在游戏运行时执行，不能视为联机测试通过。
 
 断言覆盖：
 
